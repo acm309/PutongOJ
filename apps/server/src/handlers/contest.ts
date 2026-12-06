@@ -2,6 +2,7 @@ import type { Types } from '@putong-oj/db'
 import type { ContestModel } from '@putong-oj/shared'
 import type { Context } from 'koa'
 import type { DiscussionQueryFilters } from '../services/discussion.ts'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import Router from '@koa/router'
 import { Group, Problem, Solution, User } from '@putong-oj/db'
 import {
@@ -45,6 +46,11 @@ import {
   createErrorResponse,
   createZodErrorResponse,
 } from '../utils/index.ts'
+
+function isSamePassword (expected: string, actual: string): boolean {
+  const digest = (value: string) => createHash('sha256').update(value).digest()
+  return timingSafeEqual(digest(expected), digest(actual))
+}
 
 async function findContests (ctx: Context) {
   const query = ContestListQuerySchema.safeParse(ctx.request.query)
@@ -170,7 +176,7 @@ async function participateContest (ctx: Context) {
     canParticipate = true
   } else {
     const pwd = payload.data.password ?? ''
-    if (contest.password && contest.password.length > 0 && contest.password === pwd) {
+    if (contest.password && contest.password.length > 0 && isSamePassword(contest.password, pwd)) {
       canParticipate = true
     }
     if (contestService.isAllowedParticipant(contest, profile)) {
