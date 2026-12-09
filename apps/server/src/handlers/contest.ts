@@ -17,6 +17,7 @@ import {
   ContestParticipatePayloadSchema,
   ContestParticipationQueryResultSchema,
   ContestRanklistQueryResultSchema,
+  ContestSolutionArchiveQuerySchema,
   ContestSolutionListExportQueryResultSchema,
   ContestSolutionListExportQuerySchema,
   ContestSolutionListQueryResultSchema,
@@ -33,6 +34,7 @@ import { dataExportLimit } from '../middlewares/ratelimit.ts'
 import { loadContestState } from '../policies/contest.ts'
 import { loadCourseStateById, loadCourseStateOrThrow } from '../policies/course.ts'
 import { publicDiscussionTypes } from '../policies/discussion.ts'
+import archiveService, { SOLUTION_ARCHIVE_MAX } from '../services/archive.ts'
 import { CacheKey, cacheService } from '../services/cache.ts'
 import { contestService } from '../services/contest.ts'
 import discussionService from '../services/discussion.ts'
@@ -430,6 +432,44 @@ export async function exportSolutions (ctx: Context) {
   return createEnvelopedResponse(ctx, result)
 }
 
+export async function archiveSolutions (ctx: Context) {
+  const query = ContestSolutionArchiveQuerySchema.safeParse(ctx.request.query)
+  if (!query.success) {
+    return createZodErrorResponse(ctx, query.error)
+  }
+  const state = await loadContestState(ctx)
+  if (!state || !state.isJury) {
+    return createErrorResponse(ctx, ErrorCode.NotFound, 'Contest not found or access denied')
+  }
+  const { contest } = state
+
+  const total = await Solution.countDocuments({ contest: contest._id })
+  if (total === 0) {
+    return createErrorResponse(ctx, ErrorCode.NotFound, 'No solutions to archive')
+  }
+  if (total > SOLUTION_ARCHIVE_MAX) {
+    return createErrorResponse(
+      ctx,
+      ErrorCode.PayloadTooLarge,
+      `At most ${SOLUTION_ARCHIVE_MAX} solutions can be archived at once`,
+    )
+  }
+
+  const profile = await loadProfile(ctx)
+  const stream = await archiveService.createContestSolutionArchive({
+    contest,
+    groupBy: query.data.groupBy,
+    onError: error => ctx.auditLog.error('Contest solution archiving failed', error),
+  })
+
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)
+  ctx.set('Content-Type', 'application/zip')
+  ctx.set('Content-Disposition', `attachment; filename="contest-${contest.contestId}-solutions-${stamp}.zip"`)
+  ctx.set('Cache-Control', 'no-store')
+  ctx.body = stream
+  ctx.auditLog.info(`Solution archive of <Contest:${contest.contestId}> archived by user <User:${profile.uid}>`)
+}
+
 export async function findContestDiscussions (ctx: Context) {
   const query = DiscussionListQuerySchema.safeParse(ctx.request.query)
   if (!query.success) {
@@ -536,6 +576,7 @@ function registerContestHandlers (router: Router) {
 
   contestRouter.get('/:contestId/solutions', loginRequire, findSolutions)
   contestRouter.get('/:contestId/solutions/export', loginRequire, dataExportLimit, exportSolutions)
+  contestRouter.get('/:contestId/solutions/archive', loginRequire, dataExportLimit, archiveSolutions)
 
   contestRouter.get('/:contestId/discussions', loginRequire, findContestDiscussions)
 

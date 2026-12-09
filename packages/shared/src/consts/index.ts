@@ -9,6 +9,7 @@ export enum ErrorCode {
   Forbidden = 403,
   NotFound = 404,
   Conflict = 409,
+  PayloadTooLarge = 413,
   Teapot = 418,
   InternalServerError = 500,
   NotImplemented = 501,
@@ -84,6 +85,15 @@ export enum Language {
 
 export const LanguageValues = Object.values(Language)
   .filter(value => typeof value === 'number') as number[]
+
+export const LanguageFileExtensions: Readonly<Record<Language, string>> = {
+  [Language.C]: 'c',
+  [Language.Cpp11]: 'cpp',
+  [Language.Cpp17]: 'cpp',
+  [Language.Java]: 'java',
+  [Language.Python]: 'py',
+  [Language.PyPy]: 'py',
+}
 
 export enum ExportFormat {
   JSON_UTF8 = 'json-utf8',

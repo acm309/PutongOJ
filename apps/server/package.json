@@ -23,6 +23,7 @@
     "@putong-oj/shared": "workspace:*",
     "@zip.js/zip.js": "catalog:",
     "cross-env": "catalog:",
+    "csv-stringify": "catalog:",
     "dotenv-flow": "catalog:",
     "fs-extra": "catalog:",
     "ioredis": "catalog:",

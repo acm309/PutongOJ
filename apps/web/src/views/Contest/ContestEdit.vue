@@ -52,6 +52,16 @@ const ipWhitelist = ref<{ _key: number, cidr: string, comment: string | null }[]
 const ipWhitelistEditingRows = ref<any[]>([])
 let ipWhitelistKeyCounter = 0
 
+const archiveGroupBy = ref<'problem' | 'user'>('problem')
+
+const solutionArchiveUrl = computed(() => {
+  return `/api/contests/${encodeURIComponent(contestId.value ?? '')}/solutions/archive?groupBy=${archiveGroupBy.value}`
+})
+
+function onArchiveSolutions () {
+  window.open(solutionArchiveUrl.value, '_self')
+}
+
 function makeIpEntry (cidr = '', comment: string | null = null) {
   return { _key: ipWhitelistKeyCounter++, cidr, comment }
 }
@@ -416,7 +426,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="gap-x-4 gap-y-6 grid grid-cols-1 md:grid-cols-2 p-6">
+    <div class="border-b border-surface gap-x-4 gap-y-6 grid grid-cols-1 md:grid-cols-2 p-6">
       <h2 class="-mb-1.75 font-semibold md:col-span-2 text-lg">
         {{ t('ptoj.problems') }}
       </h2>
@@ -485,6 +495,29 @@ onMounted(() => {
         <Button
           :label="t('ptoj.save_changes')" :loading="savingProblems" icon="pi pi-save" :disabled="!problemsDirty"
           @click="onSaveProblems"
+        />
+      </div>
+    </div>
+
+    <div class="gap-x-4 gap-y-6 grid grid-cols-1 md:grid-cols-2 p-6">
+      <h2 class="-mb-1.75 font-semibold md:col-span-2 text-lg">
+        {{ t('ptoj.archive_solutions') }}
+      </h2>
+
+      <IftaLabel>
+        <Select
+          v-model="archiveGroupBy" :options="[
+            { label: t('ptoj.archive_group_problem'), value: 'problem' },
+            { label: t('ptoj.archive_group_user'), value: 'user' },
+          ]" option-label="label" option-value="value" fluid
+        />
+        <label for="archiveGroupBy">{{ t('ptoj.archive_group_by') }}</label>
+      </IftaLabel>
+
+      <div class="flex gap-3 items-end justify-end">
+        <Button
+          :label="t('ptoj.archive_download')" icon="pi pi-download"
+          :disabled="!contestId" @click="onArchiveSolutions"
         />
       </div>
     </div>
