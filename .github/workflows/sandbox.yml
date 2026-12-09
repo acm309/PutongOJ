@@ -1,4 +1,4 @@
-name: Code Sandbox
+name: Sandbox
 
 permissions:
   contents: read
@@ -13,8 +13,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  publish:
-    name: Build and Publish
+  image:
+    name: Docker Image
     runs-on: ubuntu-latest
 
     steps:

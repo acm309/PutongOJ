@@ -1,4 +1,4 @@
-name: Putong OJ
+name: CI
 
 permissions:
   contents: read
@@ -188,48 +188,3 @@ jobs:
           verbose: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-
-  publish:
-    name: Build and Publish
-    needs:
-      - checks
-      - server-tests
-      - judger-tests
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to Tencent Cloud Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: hkccr.ccs.tencentyun.com
-          username: ${{ secrets.TCR_USERNAME }}
-          password: ${{ secrets.TCR_PASSWORD }}
-
-      - name: Generate Docker metadata
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: hkccr.ccs.tencentyun.com/cjlu-dev/putong-oj
-          flavor: |
-            latest=true
-          tags: |
-            type=raw,value=latest
-
-      - name: Build and publish Docker image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          push: true
-          provenance: false
-          sbom: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
