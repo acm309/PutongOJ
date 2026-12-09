@@ -242,6 +242,12 @@ export const ContestSolutionListExportQueryResultSchema = z.array(z.object({
 
 export type ContestSolutionListExportQueryResult = z.input<typeof ContestSolutionListExportQueryResultSchema>
 
+export const ContestSolutionArchiveQuerySchema = z.object({
+  groupBy: z.enum([ 'problem', 'user' ]).default('problem'),
+})
+
+export type ContestSolutionArchiveQuery = z.infer<typeof ContestSolutionArchiveQuerySchema>
+
 export const ContestRanklistQueryResultSchema = ContestRanklistSchema
 
 export type ContestRanklistQueryResult = z.input<typeof ContestRanklistQueryResultSchema>
