@@ -85,11 +85,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build workspace dependencies
-        run: pnpm exec turbo run build --filter=@putong-oj/db
-
       - name: Run server tests
-        run: pnpm --filter @putong-oj/server test
+        run: pnpm exec turbo run test --filter=@putong-oj/server
 
       - name: Generate server coverage
         if: github.ref == 'refs/heads/main'
@@ -115,6 +112,7 @@ jobs:
     env:
       PTOJ_DATA_DIR: /tmp/putong-oj-judger-data
       PTOJ_SANDBOX_DATA_DIR: /app/data/putong-oj-judger-data
+      PTOJ_RUN_INTEGRATION: 1
 
     services:
       mongodb:
@@ -167,11 +165,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build workspace dependencies
-        run: pnpm exec turbo run build --filter=@putong-oj/db
-
       - name: Run judger integration tests
-        run: pnpm --filter @putong-oj/judger test:integration
+        run: pnpm exec turbo run test --filter=@putong-oj/judger
 
       - name: Generate judger coverage
         if: github.ref == 'refs/heads/main'

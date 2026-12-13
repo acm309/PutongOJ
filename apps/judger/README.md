@@ -22,7 +22,7 @@ pnpm --filter @putong-oj/judger dev
 pnpm --filter @putong-oj/judger build
 pnpm --filter @putong-oj/judger start
 pnpm --filter @putong-oj/judger test:unit
-pnpm --filter @putong-oj/judger test:integration
+PTOJ_RUN_INTEGRATION=1 pnpm --filter @putong-oj/judger test
 ```
 
 Integration tests require MongoDB on port `27017`, Redis on port `6379`, and

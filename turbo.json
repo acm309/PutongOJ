@@ -3,6 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": [ "^build" ],
+      "env": [ "VITE_*" ],
       "outputs": [ "dist/**", ".vitepress/dist/**" ]
     },
     "clean": {
@@ -14,6 +15,8 @@
     },
     "test": {
       "dependsOn": [ "^build" ],
+      "env": [ "PTOJ_*" ],
+      "inputs": [ "$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.*" ],
       "outputs": [ "coverage/**", "coverage.lcov" ]
     },
     "typecheck": {
