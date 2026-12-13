@@ -1,12 +1,12 @@
+import { cacheService } from '@putong-oj/infra'
 import test from 'ava'
 import redis from '../../src/config/redis.ts'
-import { CacheKey, cacheService } from '../../src/services/cache.ts'
 
 const KEY_PREFIX = 'cache_test'
 
 async function cleanupByPrefix (): Promise<void> {
   const dataKeys = await redis.keys(`${KEY_PREFIX}:*`)
-  const lockKeys = await redis.keys(`${CacheKey.updateLock(KEY_PREFIX)}:*`)
+  const lockKeys = await redis.keys(`lock:cache_update:${KEY_PREFIX}:*`)
   const keys = [ ...dataKeys, ...lockKeys ]
   if (keys.length > 0) {
     await redis.del(...keys)
@@ -96,19 +96,19 @@ test.serial('getOrCreate (redis hit)', async (t) => {
   t.is(callCount, 0)
 })
 
-test.serial('getOrCreate (custom redisTtl)', async (t) => {
+test.serial('getOrCreate (custom ttlSeconds)', async (t) => {
   const key = `${KEY_PREFIX}:getorcreate:custom_ttl`
-  const customTtl = 120
+  const customTtlSeconds = 120
 
   const result = await cacheService.getOrCreate(
     key,
     async () => ({ ttl: 'custom' }),
-    { redisTtl: customTtl },
+    { ttlSeconds: customTtlSeconds },
   )
   t.deepEqual(result, { ttl: 'custom' })
 
   const ttl = await redis.ttl(key)
-  t.true(ttl > 0 && ttl <= customTtl)
+  t.true(ttl > 0 && ttl <= customTtlSeconds)
 })
 
 test.serial('getOrCreate (concurrent calls should only run one factory)', async (t) => {
@@ -132,6 +132,6 @@ test.serial('getOrCreate (concurrent calls should only run one factory)', async 
   t.deepEqual(result3, { from: 'factory-once' })
   t.is(callCount, 1)
 
-  const lockValue = await redis.get(CacheKey.updateLock(key))
+  const lockValue = await redis.get(`lock:cache_update:${key}`)
   t.is(lockValue, null)
 })

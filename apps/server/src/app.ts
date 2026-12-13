@@ -2,13 +2,13 @@ import type { Context } from 'koa'
 import type { Server } from 'node:http'
 import path from 'node:path'
 import process, { env } from 'node:process'
+import { disconnectRedis } from '@putong-oj/infra'
 import Koa from 'koa'
 import { koaBody } from 'koa-body'
 import koaLogger from 'koa-logger'
 import session from 'koa-session'
 import staticServe from 'koa-static'
 import config from './config/index.ts'
-import redis from './config/redis.ts'
 import { databaseSetup } from './config/setup.ts'
 import {
   errorHandler,
@@ -22,6 +22,7 @@ import logService from './services/log.ts'
 import notificationService from './services/notification.ts'
 import { createLogger } from './utils/logger.ts'
 import './config/db.ts'
+import './config/redis.ts'
 
 const logger = createLogger('server')
 const app = new Koa()
@@ -119,7 +120,7 @@ if (env.NODE_ENV !== 'test') {
     }
     await logService.stop()
     logger.info('Log writer flushed')
-    await redis.quit()
+    await disconnectRedis()
     logger.info('Redis connection closed')
     process.exit(0)
   }

@@ -3,9 +3,9 @@ import type { ContestModel, ContestParticipationManageableStatus, ContestPartici
 import type { PaginateOption, SortOption } from '../types/index.ts'
 import type { QueryFilter } from '../types/mongo.ts'
 import { Contest, ContestParticipation, Problem, Solution, User } from '@putong-oj/db'
+import { CacheKey, cacheService } from '@putong-oj/infra'
 import { JudgeStatus, ParticipationStatus } from '@putong-oj/shared'
 import escapeRegExp from 'lodash/escapeRegExp.js'
-import { CacheKey, cacheService } from './cache.ts'
 
 async function findContests (
   options: PaginateOption & SortOption,
@@ -247,7 +247,7 @@ async function getProblemsWithStats (contest: Types.ObjectId, isJury: boolean) {
       }))
     },
 
-    { redisTtl: 10 },
+    { ttlSeconds: 10 },
   )
 }
 
@@ -346,7 +346,7 @@ async function getRanklist (contest: Types.ObjectId, isJury: boolean) {
 
     // Frontend's auto-refresh interval is 10s,
     // so the cache TTL is set a bit shorter.
-    { redisTtl: 9 },
+    { ttlSeconds: 9 },
   )
 }
 

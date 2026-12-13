@@ -17,7 +17,7 @@
       "outputs": [ "coverage/**", "coverage.lcov" ]
     },
     "typecheck": {
-      "dependsOn": [ "^build", "@putong-oj/db#build" ],
+      "dependsOn": [ "^build", "@putong-oj/db#build", "@putong-oj/infra#build" ],
       "outputs": []
     }
   }

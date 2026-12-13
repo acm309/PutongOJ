@@ -2,12 +2,12 @@ import type { Types, UserDocument } from '@putong-oj/db'
 import type { Paginated, UserModel, UserSubmissionHeatmap } from '@putong-oj/shared'
 import type { PaginateOption, SortOption } from '../types/index.ts'
 import { Solution, User } from '@putong-oj/db'
+import { CacheKey, cacheService } from '@putong-oj/infra'
 import { OAuthProvider, RESERVED_KEYWORDS, UserPrivilege } from '@putong-oj/shared'
 import escapeRegExp from 'lodash/escapeRegExp.js'
 import { DateTime } from 'luxon'
 import config from '../config/index.ts'
 import redis from '../config/redis.ts'
-import { CacheKey, cacheService } from './cache.ts'
 import { getUserOAuthConnection } from './oauth.ts'
 import { distributeWork } from './taskQueue.ts'
 
@@ -194,7 +194,7 @@ export async function getSubmissionHeatmap (user: Types.ObjectId) {
       return { data, startDate, endDate, timezone }
     },
 
-    { redisTtl: 60 * 5 }, // 5 minutes
+    { ttlSeconds: 60 * 5 }, // 5 minutes
   )
 }
 

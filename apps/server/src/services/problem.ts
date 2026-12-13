@@ -12,11 +12,11 @@ import type {
 import type { PaginateOption } from '../types/index.ts'
 import path from 'node:path'
 import { CourseProblem, mongoose, Problem, Solution } from '@putong-oj/db'
+import { CacheKey, cacheService } from '@putong-oj/infra'
 import { JUDGE_STATUS_TERMINAL, JudgeStatus } from '@putong-oj/shared'
 import fse from 'fs-extra'
 import escapeRegExp from 'lodash/escapeRegExp.js'
 import { status } from '../utils/constants.ts'
-import { CacheKey, cacheService } from './cache.ts'
 import tagService from './tag.ts'
 
 export async function findProblems (
@@ -242,7 +242,7 @@ export async function getStatistics (problem: Types.ObjectId): Promise<ProblemSt
       }
     },
 
-    { redisTtl: 30 },
+    { ttlSeconds: 30 },
   )
 }
 

@@ -1,20 +1,13 @@
-import { Redis } from 'ioredis'
+import { connectRedis } from '@putong-oj/infra'
 import { createLogger } from '../utils/logger.ts'
 import config from './index.ts'
 
 const logger = createLogger('server.redis')
-const redis = new Redis(config.redisURL)
-
-redis.on('connect', () => {
-  logger.info('Redis server is connected')
-})
-
-redis.on('reconnecting', () => {
-  logger.warn('Redis is reconnecting...')
-})
-
-redis.on('error', (err) => {
-  logger.error({ err }, 'Redis error')
+const redis = connectRedis({
+  url: config.redisURL,
+  onConnected: () => logger.info('Redis server is connected'),
+  onReconnecting: () => logger.warn('Redis is reconnecting...'),
+  onError: err => logger.error({ err }, 'Redis error'),
 })
 
 export default redis

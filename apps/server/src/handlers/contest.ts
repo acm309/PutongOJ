@@ -5,6 +5,7 @@ import type { DiscussionQueryFilters } from '../services/discussion.ts'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import Router from '@koa/router'
 import { Group, Problem, Solution, User } from '@putong-oj/db'
+import { CacheKey, cacheService } from '@putong-oj/infra'
 import {
   ContestConfigEditPayloadSchema,
   ContestConfigQueryResultSchema,
@@ -36,7 +37,6 @@ import { loadContestState } from '../policies/contest.ts'
 import { loadCourseStateById, loadCourseStateOrThrow } from '../policies/course.ts'
 import { publicDiscussionTypes } from '../policies/discussion.ts'
 import archiveService, { SOLUTION_ARCHIVE_MAX } from '../services/archive.ts'
-import { CacheKey, cacheService } from '../services/cache.ts'
 import { contestService } from '../services/contest.ts'
 import discussionService from '../services/discussion.ts'
 import solutionService from '../services/solution.ts'

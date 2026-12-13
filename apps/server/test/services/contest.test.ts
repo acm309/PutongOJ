@@ -1,10 +1,11 @@
 import { Contest, Problem, Solution, User } from '@putong-oj/db'
+import { CacheKey, cacheService } from '@putong-oj/infra'
 import { JudgeStatus, ParticipationStatus } from '@putong-oj/shared'
 import test from 'ava'
-import { CacheKey, cacheService } from '../../src/services/cache.ts'
 import { contestService } from '../../src/services/contest.ts'
 import { userSeeds } from '../seeds/user.ts'
 import '../../src/config/db.ts'
+import '../../src/config/redis.ts'
 
 // ─── shared state ────────────────────────────────────────────────────────────
 

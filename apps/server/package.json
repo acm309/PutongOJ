@@ -20,6 +20,7 @@
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
     "@putong-oj/db": "workspace:*",
+    "@putong-oj/infra": "workspace:*",
     "@putong-oj/shared": "workspace:*",
     "@zip.js/zip.js": "catalog:",
     "cross-env": "catalog:",

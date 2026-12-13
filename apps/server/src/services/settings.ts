@@ -1,5 +1,5 @@
 import { Settings } from '@putong-oj/db'
-import { CacheKey, cacheService } from './cache.ts'
+import { CacheKey, cacheService } from '@putong-oj/infra'
 
 export class SettingsKey {
   static migrationsApplied = 'migrationsApplied'
