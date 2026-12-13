@@ -40,7 +40,7 @@ export async function removeFile (ctx: Context) {
     return createErrorResponse(ctx, ErrorCode.NotFound)
   }
 
-  ctx.auditLog.info(`<File:${file.storageKey}> deleted by <User:${profile.uid}>`)
+  ctx.logger.info(`Deleted file <${file.storageKey}>`)
   return createEnvelopedResponse(ctx, null)
 }
 

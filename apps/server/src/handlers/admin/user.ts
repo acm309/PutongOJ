@@ -86,10 +86,10 @@ export async function updateUser (ctx: Context) {
       privilege, nick, avatar, motto, school, mail, verified, storageQuota,
     })
     const result = AdminUserDetailQueryResultSchema.encode(updatedUser)
-    ctx.auditLog.info(`<User:${user.uid}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated user <${user.uid}>`)
     return createEnvelopedResponse(ctx, result)
   } catch (err) {
-    ctx.auditLog.error('Failed to update user', err)
+    ctx.logger.error(`Failed to update user <${user.uid}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -115,14 +115,13 @@ export async function updateUserPassword (ctx: Context) {
     return
   }
 
-  const profile = await loadProfile(ctx)
   try {
     await userService.updateUser(user, { pwd })
     const revoked = await sessionService.revokeOtherSessions(user._id.toString(), '')
-    ctx.auditLog.info(`<User:${user.uid}> password reset by <User:${profile.uid}>, revoked ${revoked} session(s)`)
+    ctx.logger.info(`Reset password of user <${user.uid}>, revoked ${revoked} session(s)`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to update user password', err)
+    ctx.logger.error(`Failed to reset password of user <${user.uid}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -172,7 +171,7 @@ export async function batchRegisterUsers (ctx: Context) {
         success: true,
       })
     } catch (err) {
-      ctx.auditLog.error(`Failed to batch register <User:${username}>`, err)
+      ctx.logger.error(`Failed to batch register user <${username}>`, err)
       results.push({
         username,
         success: false,
@@ -181,8 +180,7 @@ export async function batchRegisterUsers (ctx: Context) {
     }
   }
 
-  const profile = await loadProfile(ctx)
-  ctx.auditLog.info(`Batch register completed by <User:${profile.uid}>, created ${created}/${users.length} users`)
+  ctx.logger.info(`Batch registered ${created}/${users.length} user(s)`)
 
   const result = AdminUserBatchRegisterResultSchema.parse({
     total: users.length,
@@ -216,8 +214,7 @@ export async function removeUserOAuthConnection (ctx: Context) {
   if (!result) {
     return createErrorResponse(ctx, ErrorCode.NotFound)
   } else {
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<User:${user.uid}> removed ${provider} OAuth connection by <User:${profile.uid}>`)
+    ctx.logger.info(`Removed ${provider} OAuth connection of user <${user.uid}>`)
     return createEnvelopedResponse(ctx, null)
   }
 }
@@ -244,7 +241,6 @@ export async function revokeUserSession (ctx: Context) {
     return
   }
 
-  const profile = await loadProfile(ctx)
   const { sessionId } = ctx.params
   if (!sessionId || typeof sessionId !== 'string') {
     return createErrorResponse(ctx, ErrorCode.BadRequest, 'Invalid session ID')
@@ -254,7 +250,7 @@ export async function revokeUserSession (ctx: Context) {
   }
 
   await sessionService.revokeSession(user._id.toString(), sessionId)
-  ctx.auditLog.info(`<User:${profile.uid}> revoked <Session:${sessionId}> of <User:${user.uid}>`)
+  ctx.logger.info(`Revoked session <${sessionId}> of user <${user.uid}>`)
   return createEnvelopedResponse(ctx, null)
 }
 
@@ -268,7 +264,7 @@ export async function revokeUserAllSessions (ctx: Context) {
 
   const keepSessionId = user.uid === profile.uid ? ctx.state.sessionId : ''
   const removed = await sessionService.revokeOtherSessions(user._id.toString(), keepSessionId || '')
-  ctx.auditLog.info(`<User:${profile.uid}> revoked all ${removed} session(s) of <User:${user.uid}>`)
+  ctx.logger.info(`Revoked ${removed} session(s) of user <${user.uid}>`)
   const result = SessionRevokeOthersResultSchema.parse({ removed })
   return createEnvelopedResponse(ctx, result)
 }

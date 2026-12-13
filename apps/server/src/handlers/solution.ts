@@ -101,7 +101,6 @@ async function create (ctx: Context) {
     return createZodErrorResponse(ctx, payload.error)
   }
 
-  const uid = profile.uid
   const pid = payload.data.problem
   const code = payload.data.code
   const language = payload.data.language
@@ -162,7 +161,7 @@ async function create (ctx: Context) {
 
     const sid = solution.sid
     await redis.rpush('judger:task', solution._id.toString())
-    ctx.auditLog.info(`<Submission:${sid}> of <Problem:${pid}>${contestId ? ` in <Contest:${contestId}>` : ''} created by <User:${uid}>`)
+    ctx.logger.info(`Submitted solution <${sid}> of problem <${pid}>${contestId ? ` in contest <${contestId}>` : ''}`)
 
     const result = SolutionSubmitResultSchema.encode({ sid })
     return createEnvelopedResponse(ctx, result)
@@ -172,7 +171,6 @@ async function create (ctx: Context) {
 }
 
 async function updateSolution (ctx: Context) {
-  const profile = await loadProfile(ctx)
   const payload = SolutionStatusUpdatePayloadSchema.safeParse(ctx.request.body)
   if (!payload.success) {
     return createZodErrorResponse(ctx, payload.error)
@@ -215,7 +213,7 @@ async function updateSolution (ctx: Context) {
       ? await Contest.findById(solution.contest, 'contestId').lean()
       : null
   } catch (err) {
-    ctx.auditLog.error('Failed to update solution', err)
+    ctx.logger.error(`Failed to update solution <${sid}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 
@@ -234,9 +232,9 @@ async function updateSolution (ctx: Context) {
 
   try {
     await redis.rpush('judger:task', solution._id.toString())
-    ctx.auditLog.info(`<Submission:${sid}> rejudged by <User:${profile.uid}>`)
+    ctx.logger.info(`Rejudged solution <${sid}>`)
   } catch (err) {
-    ctx.auditLog.error('Failed to push solution to judger queue', err)
+    ctx.logger.error(`Failed to push solution <${sid}> to judger queue`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 

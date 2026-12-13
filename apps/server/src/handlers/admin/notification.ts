@@ -4,7 +4,6 @@ import {
   AdminNotificationCreatePayloadSchema,
   ErrorCode,
 } from '@putong-oj/shared'
-import { loadProfile } from '../../middlewares/authn.ts'
 import notificationService from '../../services/notification.ts'
 import userService from '../../services/user.ts'
 import {
@@ -21,11 +20,10 @@ export async function sendNotificationBroadcast (ctx: Context) {
 
   try {
     await notificationService.sendBroadcastNotification(payload.data)
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`A notification broadcast was sent by <User:${profile.uid}>`)
+    ctx.logger.info('Broadcast notification')
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to send notification broadcast', err)
+    ctx.logger.error('Failed to broadcast notification', err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -43,11 +41,10 @@ export async function sendNotificationUser (ctx: Context) {
 
   try {
     await notificationService.sendUserNotification(user.id, payload.data)
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`A notification was sent to <User:${username}> by <User:${profile.uid}>`)
+    ctx.logger.info(`Sent notification to user <${username}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to send notification to user', err)
+    ctx.logger.error(`Failed to send notification to user <${username}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }

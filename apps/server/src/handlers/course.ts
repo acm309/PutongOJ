@@ -132,10 +132,9 @@ async function createCourse (ctx: Context) {
     return createZodErrorResponse(ctx, payload.error)
   }
 
-  const profile = await loadProfile(ctx)
   try {
     const course = await courseService.createCourse(payload.data)
-    ctx.auditLog.info(`<Course:${course.id}> created by <User:${profile.uid}>`)
+    ctx.logger.info(`Created course <${course.id}>`)
     const result = CourseCreateResultSchema.encode({ id: course.id })
     return createEnvelopedResponse(ctx, result)
   } catch (err: any) {
@@ -157,10 +156,9 @@ async function updateCourse (ctx: Context) {
     return createZodErrorResponse(ctx, payload.error)
   }
 
-  const profile = await loadProfile(ctx)
   try {
     const updated = await courseService.updateCourse(course.id, payload.data)
-    ctx.auditLog.info(`<Course:${course.id}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated course <${course.id}>`)
     const result = CourseMutationResultSchema.encode({ success: !!updated })
     return createEnvelopedResponse(ctx, result)
   } catch (err: any) {
@@ -237,7 +235,7 @@ async function updateCourseMember (ctx: Context) {
     user._id,
     payload.data.role,
   )
-  ctx.auditLog.info(`<Course:${course.id}> member <User:${userId}> updated by <User:${profile.uid}>`)
+  ctx.logger.info(`Updated member <${userId}> of course <${course.id}>`)
   return createEnvelopedResponse(ctx, CourseMutationResultSchema.encode({ success: result }))
 }
 
@@ -257,7 +255,7 @@ async function removeCourseMember (ctx: Context) {
   }
 
   const result = await courseService.removeCourseMember(course._id, userId)
-  ctx.auditLog.info(`<Course:${course.id}> member <User:${userId}> removed by <User:${profile.uid}>`)
+  ctx.logger.info(`Removed member <${userId}> from course <${course.id}>`)
   return createEnvelopedResponse(ctx, CourseMutationResultSchema.encode({ success: result }))
 }
 
@@ -277,8 +275,7 @@ async function addCourseProblems (ctx: Context) {
   }))
 
   const successCount = result.filter(Boolean).length
-  const profile = await loadProfile(ctx)
-  ctx.auditLog.info(`<Course:${course.id}> added ${successCount} problems by <User:${profile.uid}>`)
+  ctx.logger.info(`Added ${successCount} problem(s) to course <${course.id}>`)
   return createEnvelopedResponse(ctx, CourseProblemAddResultSchema.encode({
     success: successCount === payload.data.problemIds.length,
     added: successCount,
@@ -325,8 +322,7 @@ async function removeCourseProblem (ctx: Context) {
     return ctx.throw(...ERR_INVALID_ID)
   }
   const result = await courseService.removeCourseProblem(course._id, problem._id)
-  const profile = await loadProfile(ctx)
-  ctx.auditLog.info(`<Course:${course.id}> removed <Problem:${ctx.params.problemId}> by <User:${profile.uid}>`)
+  ctx.logger.info(`Removed problem <${ctx.params.problemId}> from course <${course.id}>`)
   return createEnvelopedResponse(ctx, CourseMutationResultSchema.encode({ success: result }))
 }
 

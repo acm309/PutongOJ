@@ -17,25 +17,25 @@ export async function checkSession (ctx: Context): Promise<UserDocument | undefi
 
   const sessionInfo = await sessionService.accessSession(userId, sessionId)
   if (!sessionInfo) {
-    ctx.auditLog.warn(`Session ${sessionId} not found in Redis, clearing cookie`)
     delete ctx.session.userId
     delete ctx.session.sessionId
+    ctx.logger.warn(`Cleared cookies of missing session <${sessionId}>`)
     return
   }
 
   const user = await User.findById(userId)
   if (!user) {
-    ctx.auditLog.warn(`User ${userId} not found, revoking <Session:${sessionId}>`)
     await sessionService.revokeSession(userId, sessionId)
     delete ctx.session.userId
     delete ctx.session.sessionId
+    ctx.logger.warn(`Revoked session <${sessionId}> of missing user <${userId}>`)
     return
   }
   if (user.isBanned) {
-    ctx.auditLog.warn(`<User:${user.uid}> is banned, revoking <Session:${sessionId}>`)
     await sessionService.revokeSession(userId, sessionId)
     delete ctx.session.userId
     delete ctx.session.sessionId
+    ctx.logger.warn(`Revoked session <${sessionId}> of banned user <${user.uid}>`)
     return
   }
 

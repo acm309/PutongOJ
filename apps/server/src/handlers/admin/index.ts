@@ -5,6 +5,7 @@ import registerAdminContestHandlers from './contest.ts'
 import registerAdminDiscussionHandlers from './discussion.ts'
 import registerAdminFileHandlers from './file.ts'
 import registerAdminGroupHandlers from './group.ts'
+import registerAdminLogHandlers from './log.ts'
 import registerAdminNotificationHandlers from './notification.ts'
 import registerAdminPostHandlers from './post.ts'
 import registerAdminSettingsHandlers from './settings.ts'
@@ -17,6 +18,7 @@ function registerAdminHandlers (router: Router) {
 
   adminRouter.use(adminRequire)
 
+  registerAdminLogHandlers(adminRouter)
   registerAdminUserHandlers(adminRouter)
   registerAdminSolutionHandlers(adminRouter)
   registerAdminContestHandlers(adminRouter)

@@ -38,6 +38,14 @@ export enum OAuthProvider {
   Codeforces = 'codeforces',
 }
 
+export enum LogLevel {
+  Info = 'info',
+  Warn = 'warn',
+  Error = 'error',
+}
+
+export const LogLevelValues = Object.values(LogLevel)
+
 export enum OAuthAction {
   LOGIN = 'login',
   CONNECT = 'connect',

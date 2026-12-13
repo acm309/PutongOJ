@@ -97,7 +97,7 @@ export async function handleOAuthCallback (ctx: Context) {
     ctx.session.userId = userId
     ctx.session.sessionId = sessionId
 
-    ctx.auditLog.info(`<User:${user.uid}> logged in via ${provider} OAuth`)
+    ctx.logger.info(`Logged in via ${provider} OAuth`, { actor: user._id, sessionId })
   } else {
     return createErrorResponse(ctx, ErrorCode.BadRequest, 'Invalid OAuth action')
   }
@@ -107,9 +107,9 @@ export async function handleOAuthCallback (ctx: Context) {
   if (!user.verified && oauthService.isVerifiableOAuthConnection(user, connection)) {
     try {
       await userService.updateUser(user, { verified: true })
-      ctx.auditLog.info(`<User:${user.uid}> verified account via ${connection.provider} OAuth`)
+      ctx.logger.info(`Verified account via ${connection.provider} OAuth`, { actor: user._id })
     } catch (err) {
-      ctx.auditLog.error('Failed to auto-verify account after OAuth connection', err)
+      ctx.logger.error('Failed to verify account after OAuth connection', err)
     }
   }
 
@@ -139,7 +139,7 @@ export async function removeOAuthConnection (ctx: Context) {
     return createErrorResponse(ctx, ErrorCode.NotFound)
   }
 
-  ctx.auditLog.info(`<User:${profile.uid}> removed ${provider.data} OAuth connection`)
+  ctx.logger.info(`Removed ${provider.data} OAuth connection`)
   return createEnvelopedResponse(ctx, null)
 }
 

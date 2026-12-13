@@ -32,7 +32,7 @@ const throwError = (code: number, message: string) => {
 // ─── checkSession ──────────────────────────────────────────────────────────
 
 test('checkSession (no session)', async (t) => {
-  const ctx = { state: {}, session: {}, auditLog: noopLog } as any
+  const ctx = { state: {}, session: {}, logger: noopLog } as any
 
   const result = await authnMiddleware.checkSession(ctx)
   t.is(result, undefined)
@@ -43,7 +43,7 @@ test('checkSession (already checked)', async (t) => {
   const fakeProfile = { uid: 'already' } as any
   const ctx = {
     state: { authnChecked: true, profile: fakeProfile },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
@@ -56,7 +56,7 @@ test('checkSession (session not in Redis)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: _id, sessionId: 'nonexistent_session_id' },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
@@ -72,7 +72,7 @@ test('checkSession (non-existent user)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: nonExistUserId, sessionId },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
@@ -88,7 +88,7 @@ test('checkSession (banned user)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: _id, sessionId },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
@@ -104,7 +104,7 @@ test('checkSession (normal user)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: _id, sessionId },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
@@ -117,7 +117,7 @@ test('checkSession (normal user)', async (t) => {
 // ─── loginRequire ──────────────────────────────────────────────────────────
 
 test('loginRequire (no session)', async (t) => {
-  const ctx = { state: {}, session: {}, throw: throwError, auditLog: noopLog } as any
+  const ctx = { state: {}, session: {}, throw: throwError, logger: noopLog } as any
 
   await t.throwsAsync(
     authnMiddleware.loginRequire(ctx, async () => { }),
@@ -132,7 +132,7 @@ test('loginRequire (banned user)', async (t) => {
     state: {},
     session: { userId: _id, sessionId },
     throw: throwError,
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   await t.throwsAsync(
@@ -147,7 +147,7 @@ test('loginRequire (valid user)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: _id, sessionId },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   let nextCalled = false
@@ -158,7 +158,7 @@ test('loginRequire (valid user)', async (t) => {
 // ─── adminRequire ──────────────────────────────────────────────────────────
 
 test('adminRequire (no session)', async (t) => {
-  const ctx = { state: {}, session: {}, throw: throwError, auditLog: noopLog } as any
+  const ctx = { state: {}, session: {}, throw: throwError, logger: noopLog } as any
 
   await t.throwsAsync(
     async () => authnMiddleware.adminRequire(ctx, async () => { }),
@@ -173,7 +173,7 @@ test('adminRequire (normal user)', async (t) => {
     state: {},
     session: { userId: _id, sessionId },
     throw: throwError,
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   await t.throwsAsync(
@@ -188,7 +188,7 @@ test('adminRequire (admin user)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: _id, sessionId },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   let nextCalled = false
@@ -202,7 +202,7 @@ test('adminRequire (root user)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: _id, sessionId },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   let nextCalled = false
@@ -213,7 +213,7 @@ test('adminRequire (root user)', async (t) => {
 // ─── rootRequire ───────────────────────────────────────────────────────────
 
 test('rootRequire (no session)', async (t) => {
-  const ctx = { state: {}, session: {}, throw: throwError, auditLog: noopLog } as any
+  const ctx = { state: {}, session: {}, throw: throwError, logger: noopLog } as any
 
   await t.throwsAsync(
     async () => authnMiddleware.rootRequire(ctx, async () => { }),
@@ -228,7 +228,7 @@ test('rootRequire (normal user)', async (t) => {
     state: {},
     session: { userId: _id, sessionId },
     throw: throwError,
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   await t.throwsAsync(
@@ -244,7 +244,7 @@ test('rootRequire (admin user)', async (t) => {
     state: {},
     session: { userId: _id, sessionId },
     throw: throwError,
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   await t.throwsAsync(
@@ -259,7 +259,7 @@ test('rootRequire (root user)', async (t) => {
   const ctx = {
     state: {},
     session: { userId: _id, sessionId },
-    auditLog: noopLog,
+    logger: noopLog,
   } as any
 
   let nextCalled = false

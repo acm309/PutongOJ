@@ -9,6 +9,8 @@ import type {
   AdminGroupDetailQueryResult,
   AdminGroupMembersUpdatePayload,
   AdminGroupUpdatePayload,
+  AdminLogListQuery,
+  AdminLogListQueryResult,
   AdminNotificationCreatePayload,
   AdminPostCreatePayload,
   AdminPostDetailQueryResult,
@@ -38,6 +40,10 @@ import { apiClient } from './instance'
 
 export async function findUsers (params: AdminUserListQuery) {
   return apiClient.get<AdminUserListQueryResult>('/admin/users', { params })
+}
+
+export async function findLogs (params: AdminLogListQuery) {
+  return apiClient.get<AdminLogListQueryResult>('/admin/logs', { params })
 }
 export async function getUser (uid: string) {
   return apiClient.get<AdminUserDetailQueryResult>(`/admin/users/${encodeURIComponent(uid)}`)

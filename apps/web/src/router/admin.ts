@@ -10,6 +10,7 @@ const SolutionManagement = () => import('@/views/Admin/SolutionManagement.vue')
 const NotificationCreate = () => import('@/views/Admin/NotificationCreate.vue')
 const FileManagement = () => import('@/views/Admin/FileManagement.vue')
 const ContestManagement = () => import('@/views/Admin/ContestManagement.vue')
+const LogManagement = () => import('@/views/Admin/LogManagement.vue')
 
 const adminRoutes: Array<RouteRecordRaw> = [
   {
@@ -71,6 +72,12 @@ const adminRoutes: Array<RouteRecordRaw> = [
     name: 'FileManagement',
     component: FileManagement,
     meta: { title: 'File Management', requiresAdmin: true },
+  },
+  {
+    path: '/admin/logs',
+    name: 'LogManagement',
+    component: LogManagement,
+    meta: { title: 'System Logs', requiresAdmin: true },
   },
 ]
 

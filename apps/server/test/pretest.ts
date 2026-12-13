@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import process from 'node:process'
-import { Comment, Course, Discussion, Group, ID, Problem, Solution, User } from '@putong-oj/db'
+import { Comment, Course, Discussion, Group, ID, Log, Problem, Solution, User } from '@putong-oj/db'
 import discussionService from '../src/services/discussion.ts'
 import { passwordHash } from '../src/utils/index.ts'
 import { removeall } from './helper.ts'
@@ -14,6 +14,7 @@ import { userSeeds } from './seeds/user.ts'
 async function main () {
   await removeall()
   await Promise.all([
+    Log.syncIndexes(),
     Comment.syncIndexes(),
     Course.syncIndexes(),
     Discussion.syncIndexes(),

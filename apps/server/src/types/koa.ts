@@ -1,4 +1,5 @@
 import type { UserDocument } from '@putong-oj/db'
+import type { LogOptions } from '../middlewares/index.ts'
 import type { ContestState } from '../policies/contest.ts'
 import type { CourseState } from '../policies/course.ts'
 import type { DiscussionState } from '../policies/discussion.ts'
@@ -28,10 +29,10 @@ declare module 'koa' {
       userId?: string
       sessionId?: string
     }
-    auditLog: {
-      info: (message: string) => void
-      warn: (message: string) => void
-      error: (message: string, error?: any) => void
+    logger: {
+      info: (message: string, options?: LogOptions) => void
+      warn: (message: string, options?: LogOptions) => void
+      error: (message: string, error?: unknown, options?: LogOptions) => void
     }
   }
 }

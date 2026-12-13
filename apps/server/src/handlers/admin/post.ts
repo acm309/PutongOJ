@@ -64,15 +64,14 @@ export async function createPost (ctx: Context) {
     return createZodErrorResponse(ctx, payload.error)
   }
 
-  const profile = await loadProfile(ctx)
   const { title } = payload.data
 
   try {
     const post = await postService.createPost({ title })
-    ctx.auditLog.info(`<Post:${post.slug}> created by <User:${profile.uid}>`)
+    ctx.logger.info(`Created post <${post.slug}>`)
     return createEnvelopedResponse(ctx, { slug: post.slug })
   } catch (err: any) {
-    ctx.auditLog.error('Failed to create post', err)
+    ctx.logger.error('Failed to create post', err)
     if (err.code === 11000) {
       return createErrorResponse(ctx, ErrorCode.BadRequest, 'Slug already exists')
     }
@@ -86,7 +85,6 @@ export async function updatePost (ctx: Context) {
     return createZodErrorResponse(ctx, payload.error)
   }
 
-  const profile = await loadProfile(ctx)
   const postState = await loadPost(ctx)
   if (!postState) {
     return createErrorResponse(ctx, ErrorCode.NotFound, 'Post not found')
@@ -107,10 +105,10 @@ export async function updatePost (ctx: Context) {
       return createErrorResponse(ctx, ErrorCode.NotFound, 'Post not found')
     }
 
-    ctx.auditLog.info(`<Post:${updated.slug}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated post <${updated.slug}>`)
     return createEnvelopedResponse(ctx, { slug: updated.slug })
   } catch (err: any) {
-    ctx.auditLog.error('Failed to update post', err)
+    ctx.logger.error('Failed to update post', err)
     if (err.code === 11000) {
       return createErrorResponse(ctx, ErrorCode.BadRequest, 'Slug already exists')
     }
@@ -119,7 +117,6 @@ export async function updatePost (ctx: Context) {
 }
 
 export async function deletePost (ctx: Context) {
-  const profile = await loadProfile(ctx)
   const postState = await loadPost(ctx)
   if (!postState) {
     return createErrorResponse(ctx, ErrorCode.NotFound, 'Post not found')
@@ -127,10 +124,10 @@ export async function deletePost (ctx: Context) {
 
   try {
     await postService.deletePostById(postState.post._id)
-    ctx.auditLog.info(`<Post:${postState.post.slug}> deleted by <User:${profile.uid}>`)
+    ctx.logger.info(`Deleted post <${postState.post.slug}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err: any) {
-    ctx.auditLog.error('Failed to delete post', err)
+    ctx.logger.error(`Failed to delete post <${postState.post.slug}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }

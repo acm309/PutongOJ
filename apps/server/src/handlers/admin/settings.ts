@@ -1,7 +1,7 @@
 import type Router from '@koa/router'
 import type { Context } from 'koa'
 import { AvatarPresetsEditPayloadSchema } from '@putong-oj/shared'
-import { loadProfile, rootRequire } from '../../middlewares/authn.ts'
+import { rootRequire } from '../../middlewares/authn.ts'
 import { settingsService } from '../../services/settings.ts'
 import {
   createEnvelopedResponse,
@@ -15,8 +15,7 @@ export async function updateAvatarPresets (ctx: Context) {
   }
 
   await settingsService.setAvatarPresets(payload.data.avatarPresets)
-  const profile = await loadProfile(ctx)
-  ctx.auditLog.info(`<User:${profile.uid}> updated avatar presets`)
+  ctx.logger.info('Updated avatar presets')
   return createEnvelopedResponse(ctx, payload.data.avatarPresets)
 }
 

@@ -75,7 +75,7 @@ export async function userLogin (ctx: Context) {
   ctx.session.userId = userId
   ctx.session.sessionId = sessionId
 
-  ctx.auditLog.info(`<User:${user.uid}> logged in successfully`)
+  ctx.logger.info('Logged in', { actor: user._id, sessionId })
 
   const result = AccountProfileQueryResultSchema.encode(user.toObject())
   return createEnvelopedResponse(ctx, result)
@@ -118,12 +118,12 @@ export async function userRegister (ctx: Context) {
     ctx.session.userId = userId
     ctx.session.sessionId = sessionId
 
-    ctx.auditLog.info(`<User:${user.uid}> registered successfully`)
+    ctx.logger.info('Registered', { actor: user._id, sessionId })
 
     const result = AccountProfileQueryResultSchema.encode(user.toObject())
     return createEnvelopedResponse(ctx, result)
   } catch (err) {
-    ctx.auditLog.error('Failed to register user', err)
+    ctx.logger.error(`Failed to register user <${payload.data.username}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -133,7 +133,7 @@ export async function userLogout (ctx: Context) {
 
   if (profile && sessionId) {
     await sessionService.revokeSession(profile._id.toString(), sessionId)
-    ctx.auditLog.info(`<User:${profile.uid}> logged out`)
+    ctx.logger.info('Logged out')
   }
   delete ctx.session.userId
   delete ctx.session.sessionId
@@ -172,10 +172,10 @@ export async function updateProfile (ctx: Context) {
       nick, avatar, motto, mail, school,
     })
     const result = AccountProfileQueryResultSchema.encode(updatedUser.toObject())
-    ctx.auditLog.info(`<User:${profile.uid}> updated profile`)
+    ctx.logger.info('Updated profile')
     return createEnvelopedResponse(ctx, result)
   } catch (err) {
-    ctx.auditLog.error('Failed to update profile', err)
+    ctx.logger.error('Failed to update profile', err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -193,10 +193,10 @@ export async function verifyAccount (ctx: Context) {
 
   try {
     await userService.updateUser(profile, { verified: true })
-    ctx.auditLog.info(`<User:${profile.uid}> verified account via CJLU SSO`)
+    ctx.logger.info('Verified account via CJLU SSO')
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to verify account', err)
+    ctx.logger.error('Failed to verify account', err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -229,10 +229,10 @@ export async function updatePassword (ctx: Context) {
     await userService.updateUser(profile, { pwd })
     const userId = profile._id.toString()
     const revoked = await sessionService.revokeOtherSessions(userId, ctx.state.sessionId!)
-    ctx.auditLog.info(`<User:${profile.uid}> changed password, revoked ${revoked} other session(s)`)
+    ctx.logger.info(`Changed password, revoked ${revoked} other session(s)`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to update password', err)
+    ctx.logger.error('Failed to change password', err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -278,7 +278,7 @@ export async function revokeSession (ctx: Context) {
   }
 
   await sessionService.revokeSession(profile._id.toString(), sessionId)
-  ctx.auditLog.info(`<User:${profile.uid}> revoked <Session:${sessionId}>`)
+  ctx.logger.info(`Revoked session <${sessionId}>`)
   return createEnvelopedResponse(ctx, null)
 }
 
@@ -292,7 +292,7 @@ export async function revokeOtherSessions (ctx: Context) {
   const removed = await sessionService.revokeOtherSessions(
     profile._id.toString(), currentSessionId,
   )
-  ctx.auditLog.info(`<User:${profile.uid}> revoked ${removed} other session(s)`)
+  ctx.logger.info(`Revoked ${removed} other session(s)`)
   const result = SessionRevokeOthersResultSchema.parse({ removed })
   return createEnvelopedResponse(ctx, result)
 }

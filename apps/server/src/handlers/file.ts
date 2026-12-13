@@ -32,7 +32,7 @@ export async function upload (ctx: Context) {
     url: uploaded.url,
     sizeBytes: uploaded.sizeBytes,
   })
-  ctx.auditLog.info(`<File:${uploaded.record.storageKey}> uploaded by <User:${profile.uid}>`)
+  ctx.logger.info(`Uploaded file <${uploaded.record.storageKey}>`)
   return createEnvelopedResponse(ctx, result)
 }
 
@@ -63,7 +63,7 @@ export async function removeFile (ctx: Context) {
     return createErrorResponse(ctx, ErrorCode.NotFound, 'File not found')
   }
 
-  ctx.auditLog.info(`<File:${file.storageKey}> deleted by <User:${profile.uid}>`)
+  ctx.logger.info(`Deleted file <${file.storageKey}>`)
   return createEnvelopedResponse(ctx, null)
 }
 

@@ -105,6 +105,10 @@ const menuItems = computed(() => {
         label: t('ptoj.file_management'),
         icon: 'pi pi-folder-open',
         route: 'FileManagement',
+      }, {
+        label: t('ptoj.system_log_management'),
+        icon: 'pi pi-history',
+        route: 'LogManagement',
       } ],
     })
   }

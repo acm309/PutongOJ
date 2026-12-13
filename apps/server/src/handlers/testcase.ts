@@ -100,9 +100,9 @@ export async function exportTestcases (ctx: Context) {
     ctx.set('Cache-Control', 'no-cache')
 
     ctx.body = Buffer.from(await zipBlob.arrayBuffer())
-    ctx.auditLog.info(`Testcases for <Problem:${pid}> exported by user <User:${profile.uid}>`)
+    ctx.logger.info(`Exported testcases of problem <${pid}>`)
   } catch (error) {
-    ctx.auditLog.error(`Failed to export testcases for <Problem:${pid}>:`, error)
+    ctx.logger.error(`Failed to export testcases of problem <${pid}>`, error)
     ctx.throw(500, 'Failed to export testcases')
   }
 }
@@ -115,7 +115,6 @@ export async function createTestcase (ctx: Context) {
   }
 
   const { pid } = problem
-  const { uid } = profile
 
   const payload = ProblemTestcaseCreatePayloadSchema.safeParse(ctx.request.body)
   if (!payload.success) {
@@ -148,7 +147,7 @@ export async function createTestcase (ctx: Context) {
     fse.outputFile(path.resolve(testDir, `${id}.out`), testout),
     fse.outputJson(path.resolve(testDir, 'meta.json'), meta, { spaces: 2 }),
   ])
-  ctx.auditLog.info(`<Testcase:${id}> for <Problem:${pid}> created by <User:${uid}>`)
+  ctx.logger.info(`Created testcase <${id}> of problem <${pid}>`)
 
   const result = ProblemTestcaseListQueryResultSchema.parse(meta.testcases)
   return createEnvelopedResponse(ctx, result)
@@ -162,7 +161,6 @@ export async function removeTestcase (ctx: Context) {
   }
 
   const { pid } = problem
-  const { uid } = profile
   const uuid = String(ctx.params.uuid || '').trim()
   if (!uuidRegex.test(uuid)) {
     ctx.throw(...ERR_INVALID_ID)
@@ -179,7 +177,7 @@ export async function removeTestcase (ctx: Context) {
 
   remove(meta.testcases, item => item.uuid === uuid)
   await fse.outputJson(path.resolve(testDir, 'meta.json'), meta, { spaces: 2 })
-  ctx.auditLog.info(`<Testcase:${uuid}> for <Problem:${pid}> removed by <User:${uid}>`)
+  ctx.logger.info(`Deleted testcase <${uuid}> from problem <${pid}>`)
 
   const result = ProblemTestcaseListQueryResultSchema.parse(meta.testcases)
   return createEnvelopedResponse(ctx, result)

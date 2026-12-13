@@ -7,7 +7,7 @@ import {
   ErrorCode,
   ObjectIdStringSchema,
 } from '@putong-oj/shared'
-import { loadProfile, rootRequire } from '../../middlewares/authn.ts'
+import { rootRequire } from '../../middlewares/authn.ts'
 import groupService from '../../services/group.ts'
 import {
   createEnvelopedResponse,
@@ -48,11 +48,10 @@ export async function createGroup (ctx: Context) {
   try {
     const group = await groupService.createGroup(payload.data.name)
     const result = AdminGroupDetailQueryResultSchema.encode(group)
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Group:${group.id}> created by <User:${profile.uid}>`)
+    ctx.logger.info(`Created group <${group.id}>`)
     return createEnvelopedResponse(ctx, result)
   } catch (err) {
-    ctx.auditLog.error('Failed to create group', err)
+    ctx.logger.error('Failed to create group', err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -73,11 +72,10 @@ export async function updateGroup (ctx: Context) {
     if (!success) {
       return createErrorResponse(ctx, ErrorCode.NotFound)
     }
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Group:${groupId}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated group <${groupId}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to update group', err)
+    ctx.logger.error(`Failed to update group <${groupId}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -98,11 +96,10 @@ export async function updateGroupMembers (ctx: Context) {
     if (modifiedCount === null) {
       return createErrorResponse(ctx, ErrorCode.NotFound)
     }
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Group:${groupId}> updated ${modifiedCount} members by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated ${modifiedCount} member(s) of group <${groupId}>`)
     return createEnvelopedResponse(ctx, { modifiedCount })
   } catch (err) {
-    ctx.auditLog.error('Failed to update group members', err)
+    ctx.logger.error(`Failed to update member(s) of group <${groupId}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -118,11 +115,10 @@ export async function removeGroup (ctx: Context) {
     if (result === null) {
       return createErrorResponse(ctx, ErrorCode.NotFound)
     }
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Group:${groupId}> removed by <User:${profile.uid}>`)
+    ctx.logger.info(`Deleted group <${groupId}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to remove group', err)
+    ctx.logger.error(`Failed to delete group <${groupId}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }

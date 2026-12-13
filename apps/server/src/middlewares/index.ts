@@ -1,13 +1,21 @@
 import type { Context, Next } from 'koa'
+import type { Types } from 'mongoose'
 import path from 'node:path'
-import { ErrorCode, ErrorCodeValues } from '@putong-oj/shared'
+import { ErrorCode, ErrorCodeValues, LogLevel } from '@putong-oj/shared'
 import send from 'koa-send'
 import config from '../config/index.ts'
+import logService from '../services/log.ts'
 import { createErrorResponse } from '../utils/index.ts'
 import { createLogger } from '../utils/logger.ts'
 import authnMiddleware from './authn.ts'
 
-const logger = createLogger('server.audit')
+const logger = createLogger('server.log')
+
+export type LogOptions = {
+  actor?: Types.ObjectId
+  sessionId?: string
+  persist?: boolean
+}
 
 export async function parseClientIp (ctx: Context, next: () => Promise<any>) {
   const { reverseProxy } = config
@@ -26,26 +34,58 @@ export async function parseClientIp (ctx: Context, next: () => Promise<any>) {
   await next()
 }
 
-export async function setupAuditLog (ctx: Context, next: Next) {
+export async function setupLog (ctx: Context, next: Next) {
   const getTraceInfo = () => {
-    const { requestId, clientIp, sessionId } = ctx.state
-    return { requestId, clientIp, sessionId }
+    const { requestId, clientIp, sessionId, profile } = ctx.state
+    return { requestId, clientIp, sessionId, actor: profile?._id }
   }
 
-  ctx.auditLog = {
-    info (message: string) {
-      logger.info(getTraceInfo(), message)
-    },
-    warn (message: string) {
-      logger.warn(getTraceInfo(), message)
-    },
-    error (message: string, error?: any) {
-      const trace = getTraceInfo()
-      if (error) {
-        logger.error({ ...trace, err: error }, message)
-      } else {
-        logger.error(trace, message)
+  const record = (level: LogLevel, message: string, options?: LogOptions, error?: unknown) => {
+    const trace = getTraceInfo()
+    const actor = options?.actor ?? trace.actor
+    const sessionId = options?.sessionId ?? trace.sessionId
+
+    logger[level]({
+      ...trace,
+      actor,
+      sessionId,
+      ...(error !== undefined ? { err: error } : {}),
+    }, message)
+
+    if (options?.persist === false) {
+      return
+    }
+
+    const payload = {
+      at: new Date(),
+      level,
+      actor,
+      message,
+      clientIp: trace.clientIp,
+      sessionId,
+      requestId: trace.requestId,
+    }
+    if (error !== undefined) {
+      const reason = (error instanceof Error ? error.message : String(error))
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (reason) {
+        payload.message = `${message}: ${reason.slice(0, 200)}`
       }
+    }
+
+    logService.enqueue(payload)
+  }
+
+  ctx.logger = {
+    info (message: string, options?: LogOptions) {
+      record(LogLevel.Info, message, options)
+    },
+    warn (message: string, options?: LogOptions) {
+      record(LogLevel.Warn, message, options)
+    },
+    error (message: string, error?: unknown, options?: LogOptions) {
+      record(LogLevel.Error, message, options, error)
     },
   }
   await next()
@@ -67,9 +107,9 @@ export async function errorHandler (ctx: Context, next: Next) {
     const message: string | undefined = err.expose ? err.message : undefined
 
     if (errorCode >= ErrorCode.InternalServerError) {
-      ctx.auditLog.error('Unhandled server error', err)
+      ctx.logger.error('Failed to handle request', err)
     } else {
-      ctx.auditLog.warn(`HTTP/${errorCode}: ${err.message}`)
+      ctx.logger.warn(`Rejected request with HTTP ${errorCode}: ${err.message}`, { persist: false })
     }
 
     createErrorResponse(ctx, errorCode, message)

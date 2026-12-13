@@ -210,7 +210,7 @@ async function createProblem (ctx: Context) {
     if (course) {
       await courseService.addCourseProblem(course._id, problem._id)
     }
-    ctx.auditLog.info(`<Problem:${problem.pid}> created by <User:${profile.uid}>`)
+    ctx.logger.info(`Created problem <${problem.pid}>`)
     const result = ProblemCreateResultSchema.encode({ pid: problem.pid })
     return createEnvelopedResponse(ctx, result)
   } catch (error: any) {
@@ -248,7 +248,7 @@ async function updateProblem (ctx: Context) {
         ? undefined
         : await tagService.getTagObjectIds(tags),
     })
-    ctx.auditLog.info(`<Problem:${problem.pid}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated problem <${problem.pid}>`)
     const result = ProblemUpdateResultSchema.encode({
       pid: updated?.pid ?? -1,
       success: !!updated,
@@ -268,10 +268,9 @@ async function removeProblem (ctx: Context) {
     return ctx.throw(ErrorCode.BadRequest, 'Invalid problem ID')
   }
 
-  const profile = await loadProfile(ctx)
   try {
     await problemService.removeProblem(pid)
-    ctx.auditLog.info(`<Problem:${pid}> removed by <User:${profile.uid}>`)
+    ctx.logger.info(`Deleted problem <${pid}>`)
   } catch (error: any) {
     return ctx.throw(ErrorCode.BadRequest, error.message)
   }

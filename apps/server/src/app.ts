@@ -13,11 +13,12 @@ import { databaseSetup } from './config/setup.ts'
 import {
   errorHandler,
   parseClientIp,
-  setupAuditLog,
+  setupLog,
   setupRequestContext,
   spaFallback,
 } from './middlewares/index.ts'
 import router from './routes.ts'
+import logService from './services/log.ts'
 import notificationService from './services/notification.ts'
 import { createLogger } from './utils/logger.ts'
 import './config/db.ts'
@@ -59,7 +60,7 @@ if (env.NODE_ENV === 'development') {
 app.keys = [ config.secretKey ]
 
 app.use(parseClientIp)
-app.use(setupAuditLog)
+app.use(setupLog)
 
 app.use(session({
   key: 'ptoj.session',
@@ -110,7 +111,14 @@ if (env.NODE_ENV !== 'test') {
   async function shutdown (signal: string) {
     logger.info(`Received ${signal}, shutting down...`)
     await notificationService.stopNotificationGateway()
-    httpServer?.close()
+    const server = httpServer
+    if (server) {
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve())
+      })
+    }
+    await logService.stop()
+    logger.info('Log writer flushed')
     await redis.quit()
     logger.info('Redis connection closed')
     process.exit(0)

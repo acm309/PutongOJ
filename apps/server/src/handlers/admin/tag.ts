@@ -7,7 +7,6 @@ import {
   ErrorCode,
   ObjectIdStringSchema,
 } from '@putong-oj/shared'
-import { loadProfile } from '../../middlewares/authn.ts'
 import tagService from '../../services/tag.ts'
 import {
   createEnvelopedResponse,
@@ -29,11 +28,10 @@ export async function createTag (ctx: Context) {
 
   try {
     const tag = await tagService.createTag(payload.data)
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Tag:${tag.id}> created by <User:${profile.uid}>`)
+    ctx.logger.info(`Created tag <${tag.id}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to create tag', err)
+    ctx.logger.error('Failed to create tag', err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -54,11 +52,10 @@ export async function updateTag (ctx: Context) {
     if (!success) {
       return createErrorResponse(ctx, ErrorCode.NotFound)
     }
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Tag:${tagId.data}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated tag <${tagId.data}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to update tag', err)
+    ctx.logger.error(`Failed to update tag <${tagId.data}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }

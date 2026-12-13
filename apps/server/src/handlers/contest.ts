@@ -132,7 +132,6 @@ async function updateParticipantStatus (ctx: Context) {
     return createErrorResponse(ctx, ErrorCode.NotFound, 'Contest not found or access denied')
   }
 
-  const profile = await loadProfile(ctx)
   const user = await getUser(ctx.params.username)
   if (!user) {
     return createErrorResponse(ctx, ErrorCode.NotFound, 'User not found')
@@ -145,9 +144,7 @@ async function updateParticipantStatus (ctx: Context) {
     return createErrorResponse(ctx, ErrorCode.NotFound, 'Participation not found')
   }
 
-  ctx.auditLog.info(
-    `<User:${profile.uid}> updated <User:${user.uid}> participation in <Contest:${state.contest.contestId}> to <ParticipationStatus:${payload.data.status}>`,
-  )
+  ctx.logger.info(`Updated participation of user <${user.uid}> to ${ParticipationStatus[payload.data.status]} in contest <${state.contest.contestId}>`)
   return createEnvelopedResponse(ctx, null)
 }
 
@@ -189,7 +186,7 @@ async function participateContest (ctx: Context) {
 
   await contestService.updateParticipation(
     profile._id, contest._id, ParticipationStatus.Approved)
-  ctx.auditLog.info(`<User:${profile.uid}> participated in contest <Contest:${contest.contestId}>`)
+  ctx.logger.info(`Participated in contest <${contest.contestId}>`)
   return createEnvelopedResponse(ctx, null)
 }
 
@@ -205,7 +202,7 @@ async function earlyExit (ctx: Context) {
   const profile = await loadProfile(ctx)
   await contestService.updateParticipation(
     profile._id, state.contest._id, ParticipationStatus.EarlyExit)
-  ctx.auditLog.info(`<User:${profile.uid}> early exited from contest <Contest:${state.contest.contestId}>`)
+  ctx.logger.info(`Exited early from contest <${state.contest.contestId}>`)
   return createEnvelopedResponse(ctx, null)
 }
 
@@ -378,7 +375,7 @@ async function updateConfig (ctx: Context) {
   }
 
   await contestService.updateContest(contest.contestId, data)
-  ctx.auditLog.info(`<Contest:${contest.contestId}> config updated`)
+  ctx.logger.info(`Updated config of contest <${contest.contestId}>`)
 
   if (problems !== undefined) {
     await Promise.all([
@@ -461,11 +458,10 @@ export async function archiveSolutions (ctx: Context) {
     )
   }
 
-  const profile = await loadProfile(ctx)
   const stream = await archiveService.createContestSolutionArchive({
     contest,
     groupBy: query.data.groupBy,
-    onError: error => ctx.auditLog.error('Contest solution archiving failed', error),
+    onError: error => ctx.logger.error(`Failed to archive solutions of contest <${contest.contestId}>`, error),
   })
 
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)
@@ -473,7 +469,7 @@ export async function archiveSolutions (ctx: Context) {
   ctx.set('Content-Disposition', `attachment; filename="contest-${contest.contestId}-solutions-${stamp}.zip"`)
   ctx.set('Cache-Control', 'no-store')
   ctx.body = stream
-  ctx.auditLog.info(`Solution archive of <Contest:${contest.contestId}> archived by user <User:${profile.uid}>`)
+  ctx.logger.info(`Archived solutions of contest <${contest.contestId}>`)
 }
 
 export async function findContestDiscussions (ctx: Context) {
@@ -558,7 +554,7 @@ export async function createContest (ctx: Context) {
 
   try {
     const contest = await contestService.createContest({ ...opt, course })
-    ctx.auditLog.info(`<Contest:${contest.contestId}> created by <User:${profile.uid}>`)
+    ctx.logger.info(`Created contest <${contest.contestId}>`)
     return createEnvelopedResponse(ctx, { contestId: contest.contestId })
   } catch (e: any) {
     return createErrorResponse(ctx, ErrorCode.BadRequest, `Failed to create contest: ${e.message}`)

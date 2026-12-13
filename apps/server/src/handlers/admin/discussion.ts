@@ -7,7 +7,6 @@ import {
   ErrorCode,
   ObjectIdStringSchema,
 } from '@putong-oj/shared'
-import { loadProfile } from '../../middlewares/authn.ts'
 import { contestService } from '../../services/contest.ts'
 import discussionService from '../../services/discussion.ts'
 import problemService from '../../services/problem.ts'
@@ -83,11 +82,10 @@ export async function updateDiscussion (ctx: Context) {
     if (!result) {
       return createErrorResponse(ctx, ErrorCode.NotFound)
     }
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Discussion:${discussionId}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated discussion <${discussionId}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to update discussion', err)
+    ctx.logger.error(`Failed to update discussion <${discussionId}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -110,11 +108,10 @@ export async function updateComment (ctx: Context) {
     if (!result) {
       return createErrorResponse(ctx, ErrorCode.NotFound)
     }
-    const profile = await loadProfile(ctx)
-    ctx.auditLog.info(`<Comment:${commentId.data}> updated by <User:${profile.uid}>`)
+    ctx.logger.info(`Updated comment <${commentId.data}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to update comment', err)
+    ctx.logger.error(`Failed to update comment <${commentId.data}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }

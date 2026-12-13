@@ -131,10 +131,10 @@ async function createDiscussion (ctx: Context) {
     const discussion = await discussionService.createDiscussion({
       author, problem, contest, type, title, content,
     })
-    ctx.auditLog.info(`<Discussion:${discussion.id}> created by <User:${profile.uid}>`)
+    ctx.logger.info(`Created discussion <${discussion.id}>`)
     return createEnvelopedResponse(ctx, { id: discussion.id })
   } catch (err) {
-    ctx.auditLog.error('Failed to create discussion', err)
+    ctx.logger.error('Failed to create discussion', err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
@@ -162,10 +162,10 @@ async function createComment (ctx: Context) {
     const comment = await discussionService.createComment(
       discussion._id, { author: profile._id, content: payload.data.content },
     )
-    ctx.auditLog.info(`<Comment:${comment.id}> created in <Discussion:${discussion.id}> by <User:${profile.uid}>`)
+    ctx.logger.info(`Created comment <${comment.id}> in discussion <${discussion.id}>`)
     return createEnvelopedResponse(ctx, null)
   } catch (err) {
-    ctx.auditLog.error('Failed to create comment', err)
+    ctx.logger.error(`Failed to create comment in discussion <${discussion.id}>`, err)
     return createErrorResponse(ctx, ErrorCode.InternalServerError)
   }
 }
