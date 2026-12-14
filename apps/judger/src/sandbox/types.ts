@@ -59,6 +59,7 @@ export interface SandboxCmd {
   cpuLimit: number
   clockLimit: number
   memoryLimit: number
+  stackLimit: number
   procLimit: number
   cpuRateLimit: number
   copyIn: Record<string, SandboxInputFile>
@@ -92,13 +93,15 @@ export const collector = (
 export function createSandboxCmd (
   options: Partial<SandboxCmd> & Pick<SandboxCmd, 'args'>,
 ): SandboxCmd {
+  const memoryLimit = options.memoryLimit ?? DEFAULT_MEMORY_LIMIT
   return {
     args: options.args,
     env: options.env ? [ ...options.env ] : [ ...DEFAULT_SANDBOX_ENV ],
     files: options.files ? [ ...options.files ] : [],
     cpuLimit: options.cpuLimit ?? DEFAULT_TIME_LIMIT,
     clockLimit: options.clockLimit ?? DEFAULT_TIME_LIMIT * 2,
-    memoryLimit: options.memoryLimit ?? DEFAULT_MEMORY_LIMIT,
+    memoryLimit,
+    stackLimit: options.stackLimit ?? memoryLimit,
     procLimit: options.procLimit ?? DEFAULT_PROC_LIMIT,
     cpuRateLimit: options.cpuRateLimit ?? DEFAULT_CPU_RATE_LIMIT,
     copyIn: options.copyIn ? { ...options.copyIn } : {},
