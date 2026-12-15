@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -10,7 +10,7 @@ const request = supertest.agent(server)
 
 let createdGroupId = ''
 
-test.before('Login', async (t) => {
+beforeAll(async () => {
   const login = await request
     .post('/api/account/login')
     .send({
@@ -18,115 +18,115 @@ test.before('Login', async (t) => {
       password: await encryptData(deploy.adminInitPwd),
     })
 
-  t.is(login.status, 200)
+  expect(login.status).toBe(200)
 })
 
-test.serial('create new group', async (t) => {
+it('create new group', async () => {
   const create = await request
     .post('/api/admin/groups')
     .send({
       name: '测试组2',
     })
 
-  t.is(create.status, 200)
-  t.true(create.body.success)
-  t.is(typeof create.body.data.id, 'string')
+  expect(create.status).toBe(200)
+  expect(create.body.success).toBe(true)
+  expect(typeof create.body.data.id).toBe('string')
   createdGroupId = create.body.data.id
 })
 
-test.serial('Update Group 2', async (t) => {
+it('update Group 2', async () => {
   const update = await request
     .put(`/api/admin/groups/${createdGroupId}`)
     .send({
       name: '测试组更新2',
     })
-  t.is(update.status, 200)
+  expect(update.status).toBe(200)
 
   const updateMembers = await request
     .put(`/api/admin/groups/${createdGroupId}/members`)
     .send({
       members: [ 'admin' ],
     })
-  t.is(updateMembers.status, 200)
+  expect(updateMembers.status).toBe(200)
 
   const find = await request
     .get(`/api/admin/groups/${createdGroupId}`)
 
-  t.is(find.status, 200)
-  t.is(find.body.data.name, '测试组更新2')
-  t.deepEqual(find.body.data.members, [ 'admin' ])
+  expect(find.status).toBe(200)
+  expect(find.body.data.name).toBe('测试组更新2')
+  expect(find.body.data.members).toEqual([ 'admin' ])
 
   const user = await request
     .get('/api/users/admin')
 
-  t.true(user.body.data.groups.some((group: any) => group.id === createdGroupId))
+  expect(user.body.data.groups.some((group: any) => group.id === createdGroupId)).toBe(true)
 })
 
-test.serial('Update Group 2 -- update members', async (t) => {
+it('update Group 2 -- update members', async () => {
   const user = userSeeds.primaryuser
   const update = await request
     .put(`/api/admin/groups/${createdGroupId}/members`)
     .send({
       members: [ user.uid ],
     })
-  t.is(update.status, 200)
+  expect(update.status).toBe(200)
 
   const find = await request
     .get(`/api/admin/groups/${createdGroupId}`)
 
-  t.is(find.status, 200)
-  t.is(find.body.data.name, '测试组更新2')
-  t.deepEqual(find.body.data.members, [ user.uid ])
+  expect(find.status).toBe(200)
+  expect(find.body.data.name).toBe('测试组更新2')
+  expect(find.body.data.members).toEqual([ user.uid ])
 
   let r = await request
     .get('/api/users/admin')
 
-  t.false(r.body.data.groups.some((group: any) => group.id === createdGroupId))
+  expect(r.body.data.groups.some((group: any) => group.id === createdGroupId)).toBe(false)
 
   r = await request
     .get(`/api/users/${user.uid}`)
 
-  t.true(r.body.data.groups.some((group: any) => group.id === createdGroupId))
+  expect(r.body.data.groups.some((group: any) => group.id === createdGroupId)).toBe(true)
 })
 
-test.serial.skip('Delete Group 2', async (t) => {
+it.skip('delete Group 2', async () => {
   const del = await request
     .delete(`/api/admin/groups/${createdGroupId}`)
-  t.is(del.status, 200)
+  expect(del.status).toBe(200)
 
   const find = await request
     .get(`/api/admin/groups/${createdGroupId}`)
 
-  t.is(find.status, 400)
+  expect(find.status).toBe(400)
 
   const user = await request
     .get('/api/users/admin')
 
-  t.false(user.body.data.groups.some((group: any) => group.id === createdGroupId))
+  expect(user.body.data.groups.some((group: any) => group.id === createdGroupId)).toBe(false)
 })
 
-test('The length of group title should be greater than 3', async (t) => {
+it('the length of group title should be greater than 3', async () => {
   const res = await request
     .post('/api/admin/groups')
     .send({
       name: '1',
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test('The length of group title should be less than 80', async (t) => {
+it('the length of group title should be less than 80', async () => {
   const res = await request
     .post('/api/admin/groups')
     .send({
       name: Array.from({ length: 50 }, (_, i) => `${i}`).join(''),
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

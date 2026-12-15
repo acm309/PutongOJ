@@ -1,7 +1,7 @@
 import path from 'node:path'
-import test from 'ava'
 import fse from 'fs-extra'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy, status } from '../../../src/utils/constants.ts'
@@ -14,21 +14,21 @@ let reservedPid: number | null = null
 let availablePid: number | null = null
 let availableTestcaseUuid: string | null = null
 
-test.before('login as admin and regular user', async (t) => {
+beforeAll(async () => {
   const adminLogin = await adminRequest.post('/api/account/login').send({
     username: 'admin',
     password: await encryptData(deploy.adminInitPwd),
   })
-  t.is(adminLogin.status, 200)
+  expect(adminLogin.status).toBe(200)
 
   const userLogin = await userRequest.post('/api/account/login').send({
     username: 'primaryuser',
     password: await encryptData('testtest'),
   })
-  t.is(userLogin.status, 200)
+  expect(userLogin.status).toBe(200)
 })
 
-test.before('create reserved and available problems', async (t) => {
+beforeAll(async () => {
   const reserved = await adminRequest.post('/api/problem').send({
     title: 'Testcase Authorization Reserved Problem',
     description: 'Used for hidden problem authorization checks.',
@@ -38,8 +38,8 @@ test.before('create reserved and available problems', async (t) => {
     out: '1',
   })
 
-  t.is(reserved.status, 200)
-  t.truthy(reserved.body.data.pid)
+  expect(reserved.status).toBe(200)
+  expect(reserved.body.data.pid).toBeTruthy()
   reservedPid = reserved.body.data.pid
 
   const available = await adminRequest.post('/api/problem').send({
@@ -52,153 +52,153 @@ test.before('create reserved and available problems', async (t) => {
     status: status.Available,
   })
 
-  t.is(available.status, 200)
-  t.truthy(available.body.data.pid)
+  expect(available.status).toBe(200)
+  expect(available.body.data.pid).toBeTruthy()
   availablePid = available.body.data.pid
 
   const created = await adminRequest
     .post(`/api/problem/${availablePid}/testcases`)
     .send({ in: 'secret input data', out: 'secret output data' })
 
-  t.is(created.status, 200)
-  t.true(Array.isArray(created.body.data))
-  t.is(created.body.data.length, 1)
+  expect(created.status).toBe(200)
+  expect(Array.isArray(created.body.data)).toBe(true)
+  expect(created.body.data.length).toBe(1)
   availableTestcaseUuid = created.body.data[0].uuid
 })
 
-test('Regular user can view available problem metadata', async (t) => {
+it('regular user can view available problem metadata', async () => {
   const res = await userRequest.get(`/api/problem/${availablePid}`)
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data.pid ?? res.body.data.title)
+  expect(res.status).toBe(200)
+  expect(res.body.data.pid ?? res.body.data.title).toBeTruthy()
 })
 
-test('List testcases on reserved problem is denied with 404', async (t) => {
+it('list testcases on reserved problem is denied with 404', async () => {
   const res = await userRequest.get(`/api/problem/${reservedPid}/testcases`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test('Create testcase on reserved problem is denied with 404', async (t) => {
+it('create testcase on reserved problem is denied with 404', async () => {
   const res = await userRequest
     .post(`/api/problem/${reservedPid}/testcases`)
     .send({ in: '1 2\n', out: '3\n' })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test('Export testcases on reserved problem is denied with 404', async (t) => {
+it('export testcases on reserved problem is denied with 404', async () => {
   const res = await userRequest.get(`/api/problem/${reservedPid}/testcases/export`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test('Get testcase content on reserved problem is denied with 404', async (t) => {
-  t.truthy(availableTestcaseUuid)
+it('get testcase content on reserved problem is denied with 404', async () => {
+  expect(availableTestcaseUuid).toBeTruthy()
   const res = await userRequest.get(
     `/api/problem/${reservedPid}/testcases/${availableTestcaseUuid}.in`,
   )
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test('Remove testcase on reserved problem is denied with 404', async (t) => {
-  t.truthy(availableTestcaseUuid)
+it('remove testcase on reserved problem is denied with 404', async () => {
+  expect(availableTestcaseUuid).toBeTruthy()
   const res = await userRequest.delete(
     `/api/problem/${reservedPid}/testcases/${availableTestcaseUuid}`,
   )
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test('List testcases on available problem is denied with 403 for non-owner', async (t) => {
+it('list testcases on available problem is denied with 403 for non-owner', async () => {
   const res = await userRequest.get(`/api/problem/${availablePid}/testcases`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Create testcase on available problem is denied with 403 for non-owner', async (t) => {
+it('create testcase on available problem is denied with 403 for non-owner', async () => {
   const res = await userRequest
     .post(`/api/problem/${availablePid}/testcases`)
     .send({ in: 'foo\n', out: 'bar\n' })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Export testcases on available problem is denied with 403 for non-owner', async (t) => {
+it('export testcases on available problem is denied with 403 for non-owner', async () => {
   const res = await userRequest.get(`/api/problem/${availablePid}/testcases/export`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Get testcase content on available problem is denied with 403 for non-owner', async (t) => {
-  t.truthy(availableTestcaseUuid)
+it('get testcase content on available problem is denied with 403 for non-owner', async () => {
+  expect(availableTestcaseUuid).toBeTruthy()
   const res = await userRequest.get(
     `/api/problem/${availablePid}/testcases/${availableTestcaseUuid}.in`,
   )
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Get testcase output on available problem is denied with 403 for non-owner', async (t) => {
-  t.truthy(availableTestcaseUuid)
+it('get testcase output on available problem is denied with 403 for non-owner', async () => {
+  expect(availableTestcaseUuid).toBeTruthy()
   const res = await userRequest.get(
     `/api/problem/${availablePid}/testcases/${availableTestcaseUuid}.out`,
   )
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Remove testcase on available problem is denied with 403 for non-owner', async (t) => {
-  t.truthy(availableTestcaseUuid)
+it('remove testcase on available problem is denied with 403 for non-owner', async () => {
+  expect(availableTestcaseUuid).toBeTruthy()
   const res = await userRequest.delete(
     `/api/problem/${availablePid}/testcases/${availableTestcaseUuid}`,
   )
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Admin can still export testcases', async (t) => {
+it('admin can still export testcases', async () => {
   const res = await adminRequest.get(`/api/problem/${availablePid}/testcases/export`)
 
-  t.is(res.status, 200)
-  t.is(res.type, 'application/zip')
+  expect(res.status).toBe(200)
+  expect(res.type).toBe('application/zip')
 })
 
-test('Admin can still get testcase content', async (t) => {
-  t.truthy(availableTestcaseUuid)
+it('admin can still get testcase content', async () => {
+  expect(availableTestcaseUuid).toBeTruthy()
   const res = await adminRequest.get(
     `/api/problem/${availablePid}/testcases/${availableTestcaseUuid}.in`,
   )
 
-  t.is(res.status, 200)
-  t.is(res.type, 'text/plain')
-  t.is(res.text, 'secret input data')
+  expect(res.status).toBe(200)
+  expect(res.type).toBe('text/plain')
+  expect(res.text).toBe('secret input data')
 })
 
-test.after.always('cleanup', async () => {
+afterAll(async () => {
   if (reservedPid) {
     await adminRequest.delete(`/api/problem/${reservedPid}`)
 

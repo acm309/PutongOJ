@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
-import test from 'ava'
 import fse from 'fs-extra'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -13,16 +13,16 @@ const request = supertest.agent(server)
 let testPid: number | null = null
 let testcaseUuid: string | null = null
 
-test.before('login as admin', async (t) => {
+beforeAll(async () => {
   const login = await request.post('/api/account/login').send({
     username: 'admin',
     password: await encryptData(deploy.adminInitPwd),
   })
 
-  t.is(login.status, 200)
+  expect(login.status).toBe(200)
 })
 
-test.before('create test problem', async (t) => {
+beforeAll(async () => {
   const created = await request.post('/api/problem').send({
     title: 'Testcase Lifecycle Problem',
     description: 'Used to validate testcase CRUD and file behaviors.',
@@ -32,154 +32,154 @@ test.before('create test problem', async (t) => {
     out: '3',
   })
 
-  t.is(created.status, 200)
-  t.truthy(created.body.data.pid)
+  expect(created.status).toBe(200)
+  expect(created.body.data.pid).toBeTruthy()
   testPid = created.body.data.pid
 })
 
-test.serial('List is empty initially', async (t) => {
+it('list is empty initially', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data))
-  t.is(res.body.data.length, 0)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data)).toBe(true)
+  expect(res.body.data.length).toBe(0)
 })
 
-test.serial('Create testcase succeeds with valid in/out', async (t) => {
+it('create testcase succeeds with valid in/out', async () => {
   const res = await request
     .post(`/api/problem/${testPid}/testcases`)
     .send({ in: '1 2\n', out: '3\n' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data))
-  t.is(res.body.data.length, 1)
-  t.truthy(res.body.data[0].uuid)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data)).toBe(true)
+  expect(res.body.data.length).toBe(1)
+  expect(res.body.data[0].uuid).toBeTruthy()
 
   testcaseUuid = res.body.data[0].uuid
 
   const testDir = path.resolve(import.meta.dirname, `../../../data/${testPid}`)
-  t.true(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.in`)))
-  t.true(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.out`)))
+  expect(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.in`))).toBe(true)
+  expect(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.out`))).toBe(true)
 })
 
-test.serial('Create testcase fails with empty in/out', async (t) => {
+it('create testcase fails with empty in/out', async () => {
   const res = await request
     .post(`/api/problem/${testPid}/testcases`)
     .send({ in: '', out: '' })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('List returns created testcase', async (t) => {
+it('list returns created testcase', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data))
-  t.is(res.body.data.length, 1)
-  t.is(res.body.data[0].uuid, testcaseUuid)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data)).toBe(true)
+  expect(res.body.data.length).toBe(1)
+  expect(res.body.data[0].uuid).toBe(testcaseUuid)
 })
 
-test.serial('Get testcase input content', async (t) => {
+it('get testcase input content', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases/${testcaseUuid}.in`)
 
-  t.is(res.status, 200)
-  t.is(res.type, 'text/plain')
-  t.is(res.text, '1 2\n')
+  expect(res.status).toBe(200)
+  expect(res.type).toBe('text/plain')
+  expect(res.text).toBe('1 2\n')
 })
 
-test.serial('Get testcase output content', async (t) => {
+it('get testcase output content', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases/${testcaseUuid}.out`)
 
-  t.is(res.status, 200)
-  t.is(res.type, 'text/plain')
-  t.is(res.text, '3\n')
+  expect(res.status).toBe(200)
+  expect(res.type).toBe('text/plain')
+  expect(res.text).toBe('3\n')
 })
 
-test.serial('Get testcase fails with invalid file type', async (t) => {
+it('get testcase fails with invalid file type', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases/${testcaseUuid}.txt`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Get testcase fails with invalid uuid format', async (t) => {
+it('get testcase fails with invalid uuid format', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases/invalid-uuid.in`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Get testcase fails with non-existent uuid', async (t) => {
+it('get testcase fails with non-existent uuid', async () => {
   const nonExistentUuid = randomUUID()
   const res = await request
     .get(`/api/problem/${testPid}/testcases/${nonExistentUuid}.in`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Export returns zip archive', async (t) => {
+it('export returns zip archive', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases/export`)
 
-  t.is(res.status, 200)
-  t.is(res.type, 'application/zip')
-  t.truthy(res.header['content-disposition'])
-  t.true(res.header['content-disposition'].includes('attachment'))
-  t.true(res.header['content-disposition'].includes('.zip'))
-  t.truthy(res.body)
+  expect(res.status).toBe(200)
+  expect(res.type).toBe('application/zip')
+  expect(res.header['content-disposition']).toBeTruthy()
+  expect(res.header['content-disposition'].includes('attachment')).toBe(true)
+  expect(res.header['content-disposition'].includes('.zip')).toBe(true)
+  expect(res.body).toBeTruthy()
 })
 
-test.serial('Creating multiple testcases returns cumulative list', async (t) => {
+it('creating multiple testcases returns cumulative list', async () => {
   const res1 = await request
     .post(`/api/problem/${testPid}/testcases`)
     .send({ in: '5 10\n', out: '15\n' })
 
-  t.is(res1.status, 200)
-  t.true(res1.body.success)
-  t.is(res1.body.data.length, 2)
+  expect(res1.status).toBe(200)
+  expect(res1.body.success).toBe(true)
+  expect(res1.body.data.length).toBe(2)
 
   const res2 = await request
     .post(`/api/problem/${testPid}/testcases`)
     .send({ in: '100 200\n', out: '300\n' })
 
-  t.is(res2.status, 200)
-  t.true(res2.body.success)
-  t.is(res2.body.data.length, 3)
+  expect(res2.status).toBe(200)
+  expect(res2.body.success).toBe(true)
+  expect(res2.body.data.length).toBe(3)
 })
 
-test.serial('Remove testcase succeeds with valid uuid', async (t) => {
+it('remove testcase succeeds with valid uuid', async () => {
   const res = await request.delete(`/api/problem/${testPid}/testcases/${testcaseUuid}`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data))
-  t.is(res.body.data.length, 2)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data)).toBe(true)
+  expect(res.body.data.length).toBe(2)
 
   const uuids = res.body.data.map((tc: any) => tc.uuid)
-  t.false(uuids.includes(testcaseUuid))
+  expect(uuids.includes(testcaseUuid)).toBe(false)
 
   const testDir = path.resolve(import.meta.dirname, `../../../data/${testPid}`)
-  t.true(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.in`)))
-  t.true(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.out`)))
+  expect(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.in`))).toBe(true)
+  expect(fse.existsSync(path.resolve(testDir, `${testcaseUuid}.out`))).toBe(true)
 })
 
-test.serial('Remove testcase fails with invalid uuid format', async (t) => {
+it('remove testcase fails with invalid uuid format', async () => {
   const res = await request.delete(`/api/problem/${testPid}/testcases/invalid-uuid`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.after.always('cleanup', async () => {
+afterAll(async () => {
   if (testPid) {
     await request.delete(`/api/problem/${testPid}`)
 

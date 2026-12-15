@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 
 const server = app.listen()
@@ -7,33 +7,33 @@ const request = supertest.agent(server)
 
 // ─── GET /api/tags ──────────────────────────────────────────────────────────
 
-test('GET /api/tags is accessible without authentication', async (t) => {
+it('gET /api/tags is accessible without authentication', async () => {
   const res = await request.get('/api/tags')
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data)).toBe(true)
 })
 
-test('GET /api/tags response has correct content-type', async (t) => {
+it('gET /api/tags response has correct content-type', async () => {
   const res = await request.get('/api/tags')
-  t.is(res.status, 200)
-  t.regex(res.type, /application\/json/)
+  expect(res.status).toBe(200)
+  expect(res.type).toMatch(/application\/json/)
 })
 
-test('GET /api/tags items have public-safe shape (no createdAt/updatedAt)', async (t) => {
+it('gET /api/tags items have public-safe shape (no createdAt/updatedAt)', async () => {
   const res = await request.get('/api/tags')
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   for (const tag of res.body.data as any[]) {
-    t.is(typeof tag.id, 'string')
-    t.regex(tag.id, /^[0-9a-f]{24}$/i)
-    t.is(typeof tag.name, 'string')
-    t.is(typeof tag.color, 'string')
-    t.false('createdAt' in tag)
-    t.false('updatedAt' in tag)
+    expect(typeof tag.id).toBe('string')
+    expect(tag.id).toMatch(/^[0-9a-f]{24}$/i)
+    expect(typeof tag.name).toBe('string')
+    expect(typeof tag.color).toBe('string')
+    expect('createdAt' in tag).toBe(false)
+    expect('updatedAt' in tag).toBe(false)
   }
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

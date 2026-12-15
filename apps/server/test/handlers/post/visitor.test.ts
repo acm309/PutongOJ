@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -23,7 +23,7 @@ let hiddenPublishedSlug = ''
 let visibleDraftSlug = ''
 let hiddenDraftSlug = ''
 
-test.before(async () => {
+beforeAll(async () => {
   const login = await adminRequest
     .post('/api/account/login')
     .send({
@@ -43,70 +43,70 @@ test.before(async () => {
   ])
 })
 
-test.serial('Visitor list only shows published and non-hidden posts', async (t) => {
+it('visitor list only shows published and non-hidden posts', async () => {
   const list = await request.get('/api/posts')
 
-  t.is(list.status, 200)
-  t.true(list.body.success)
+  expect(list.status).toBe(200)
+  expect(list.body.success).toBe(true)
 
   const docs = list.body.data.docs as Array<{ slug: string, isPublished: boolean, isPinned: boolean, isHidden: boolean }>
   const bySlug = new Map(docs.map(doc => [ doc.slug, doc ]))
 
-  t.truthy(bySlug.get(visiblePublishedSlug))
-  t.falsy(bySlug.get(hiddenPublishedSlug))
-  t.falsy(bySlug.get(visibleDraftSlug))
-  t.falsy(bySlug.get(hiddenDraftSlug))
+  expect(bySlug.get(visiblePublishedSlug)).toBeTruthy()
+  expect(bySlug.get(hiddenPublishedSlug)).toBeFalsy()
+  expect(bySlug.get(visibleDraftSlug)).toBeFalsy()
+  expect(bySlug.get(hiddenDraftSlug)).toBeFalsy()
 })
 
-test.serial('Visitor can access published post by slug even if hidden', async (t) => {
+it('visitor can access published post by slug even if hidden', async () => {
   const res = await request.get(`/api/posts/${hiddenPublishedSlug}`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.isHidden, true)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.isHidden).toBe(true)
 })
 
-test.serial('Visitor cannot access unpublished post by slug', async (t) => {
+it('visitor cannot access unpublished post by slug', async () => {
   const res = await request.get(`/api/posts/${visibleDraftSlug}`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Visitor cannot create post', async (t) => {
+it('visitor cannot create post', async () => {
   const res = await request
     .post('/api/admin/posts')
     .send({
       title: 'Unauthorized Post',
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test.serial('Visitor cannot update post', async (t) => {
+it('visitor cannot update post', async () => {
   const res = await request
     .put(`/api/admin/posts/${visiblePublishedSlug}`)
     .send({
       title: 'Unauthorized Update',
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test.serial('Visitor cannot delete post', async (t) => {
+it('visitor cannot delete post', async () => {
   const res = await request
     .delete(`/api/admin/posts/${visiblePublishedSlug}`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

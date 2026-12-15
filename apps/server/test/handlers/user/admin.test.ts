@@ -1,6 +1,6 @@
 import { UserPrivilege } from '@putong-oj/shared'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { userSeeds } from '../../seeds/user.ts'
@@ -13,59 +13,59 @@ const userRoot = userSeeds.admin
 const userAdmin = userSeeds.toelevate
 const userPrimary = userSeeds.primaryuser
 
-test.before('Login as admin', async (t) => {
+beforeAll(async () => {
   let r = await requestRoot
     .post('/api/account/login')
     .send({
       username: userRoot.uid,
       password: await encryptData(userRoot.pwd!),
     })
-  t.is(r.status, 200)
+  expect(r.status).toBe(200)
 
   r = await requestRoot
     .get('/api/account/profile')
-  t.is(r.status, 200)
-  t.true(r.body.success)
-  t.is(r.body.data.uid, userRoot.uid)
-  t.is(r.body.data.privilege, UserPrivilege.Root)
+  expect(r.status).toBe(200)
+  expect(r.body.success).toBe(true)
+  expect(r.body.data.uid).toBe(userRoot.uid)
+  expect(r.body.data.privilege).toBe(UserPrivilege.Root)
 })
 
-test.skip('Fetch user list filter by privilege', async (t) => {
+it.skip('fetch user list filter by privilege', async () => {
   const r = await requestRoot
     .get('/api/users/list?privilege=admin')
-  t.is(r.status, 200)
-  t.true(Array.isArray(r.body.docs))
-  t.true(r.body.docs.length > 0)
+  expect(r.status).toBe(200)
+  expect(Array.isArray(r.body.docs)).toBe(true)
+  expect(r.body.docs.length > 0).toBe(true)
   const u = r.body.docs[0]
-  t.is(typeof u.uid, 'string')
-  t.is(typeof u.privilege, 'number')
-  t.true([ UserPrivilege.Admin, UserPrivilege.Root ].includes(u.privilege))
+  expect(typeof u.uid).toBe('string')
+  expect(typeof u.privilege).toBe('number')
+  expect([ UserPrivilege.Admin, UserPrivilege.Root ].includes(u.privilege)).toBe(true)
 })
 
-test.skip('Fetch user list filter by uid', async (t) => {
+it.skip('fetch user list filter by uid', async () => {
   const r = await requestRoot
     .get(`/api/users/list?type=uid&content=${userPrimary.uid}`)
-  t.is(r.status, 200)
-  t.true(Array.isArray(r.body.docs))
-  t.is(r.body.docs.length, 1)
+  expect(r.status).toBe(200)
+  expect(Array.isArray(r.body.docs)).toBe(true)
+  expect(r.body.docs.length).toBe(1)
   const u = r.body.docs[0]
-  t.is(u.uid, userPrimary.uid)
+  expect(u.uid).toBe(userPrimary.uid)
 })
 
-test('Update admin self\'s privilege', async (t) => {
+it('update admin self\'s privilege', async () => {
   const r = await requestRoot
     .put(`/api/admin/users/${userRoot.uid}`)
     .send({ privilege: UserPrivilege.User })
-  t.is(r.status, 200)
-  t.false(r.body.success)
+  expect(r.status).toBe(200)
+  expect(r.body.success).toBe(false)
 })
 
-test.serial('Update user privilege to admin with root privilege', async (t) => {
+it('update user privilege to admin with root privilege', async () => {
   let r = await requestRoot
     .put(`/api/admin/users/${userAdmin.uid}`)
     .send({ privilege: UserPrivilege.Admin })
-  t.is(r.status, 200)
-  t.true(r.body.success)
+  expect(r.status).toBe(200)
+  expect(r.body.success).toBe(true)
 
   r = await requestAdmin
     .post('/api/account/login')
@@ -73,37 +73,37 @@ test.serial('Update user privilege to admin with root privilege', async (t) => {
       username: userAdmin.uid,
       password: await encryptData(userAdmin.pwd!),
     })
-  t.is(r.status, 200)
+  expect(r.status).toBe(200)
 
   r = await requestAdmin
     .get('/api/account/profile')
-  t.is(r.status, 200)
-  t.true(r.body.success)
-  t.is(r.body.data.uid, userAdmin.uid)
-  t.is(r.body.data.privilege, UserPrivilege.Admin)
+  expect(r.status).toBe(200)
+  expect(r.body.success).toBe(true)
+  expect(r.body.data.uid).toBe(userAdmin.uid)
+  expect(r.body.data.privilege).toBe(UserPrivilege.Admin)
 })
 
-test.serial('Update user privilege with admin privilege', async (t) => {
+it('update user privilege with admin privilege', async () => {
   const r = await requestAdmin
     .put(`/api/admin/users/${userRoot.uid}`)
     .send({ privilege: UserPrivilege.User })
-  t.is(r.status, 200)
-  t.false(r.body.success)
+  expect(r.status).toBe(200)
+  expect(r.body.success).toBe(false)
 })
 
-test.serial('Update other user\'s info with admin privilege', async (t) => {
+it('update other user\'s info with admin privilege', async () => {
   const r = await requestAdmin
     .put(`/api/admin/users/${userPrimary.uid}`)
     .send({ motto: 'test' })
-  t.is(r.status, 200)
-  t.true(r.body.success)
+  expect(r.status).toBe(200)
+  expect(r.body.success).toBe(true)
 
   const r2 = await requestAdmin
     .get(`/api/users/${userPrimary.uid}`)
-  t.is(r2.status, 200)
-  t.is(r2.body.data.motto, 'test')
+  expect(r2.status).toBe(200)
+  expect(r2.body.data.motto).toBe('test')
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

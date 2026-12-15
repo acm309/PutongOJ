@@ -1,9 +1,9 @@
 import { Language } from '@putong-oj/shared'
-import test from 'ava'
+import { expect, it } from 'vitest'
 import { LanguageRegistry } from '../src/languages/registry.ts'
 
-test('rejects duplicate language registration', (t) => {
-  t.throws(() => {
+it('rejects duplicate language registration', () => {
+  expect(() => {
     LanguageRegistry.register(Language.C, {
       sourceFilename: 'Main.c',
       compiledFilename: 'Main',
@@ -13,22 +13,22 @@ test('rejects duplicate language registration', (t) => {
       timeFactor: 1,
       memoryFactor: 1,
     })
-  })
+  }).toThrow()
 })
 
-test('rejects an unregistered language', (t) => {
-  t.throws(() => LanguageRegistry.getConfig(-1 as Language))
+it('rejects an unregistered language', () => {
+  expect(() => LanguageRegistry.getConfig(-1 as Language)).toThrow()
 })
 
-test('keeps the Python language configuration', (t) => {
+it('keeps the Python language configuration', () => {
   const config = LanguageRegistry.getConfig(Language.Python)
-  t.is(config.sourceFilename, 'Main.py')
-  t.is(config.compiledFilename, 'Main.pyc')
-  t.deepEqual(config.runCmd, [ '/usr/bin/python3.11', 'Main.pyc' ])
+  expect(config.sourceFilename).toBe('Main.py')
+  expect(config.compiledFilename).toBe('Main.pyc')
+  expect(config.runCmd).toEqual([ '/usr/bin/python3.11', 'Main.pyc' ])
 })
 
-test('keeps the Java language multipliers', (t) => {
+it('keeps the Java language multipliers', () => {
   const config = LanguageRegistry.getConfig(Language.Java)
-  t.is(config.timeFactor, 2)
-  t.is(config.memoryFactor, 2)
+  expect(config.timeFactor).toBe(2)
+  expect(config.memoryFactor).toBe(2)
 })

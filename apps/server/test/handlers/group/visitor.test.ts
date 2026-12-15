@@ -1,24 +1,24 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 
 const server = app.listen()
 const request = supertest.agent(server)
 
-test('Group list', async (t) => {
+it('group list', async () => {
   const res = await request
     .get('/api/group')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(Array.isArray(res.body.data))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data)).toBeTruthy()
 
   const item = res.body.data[0]
-  t.is(typeof item.id, 'string')
-  t.regex(item.id, /^[0-9a-f]{24}$/i)
-  t.is(typeof item.title, 'string')
+  expect(typeof item.id).toBe('string')
+  expect(item.id).toMatch(/^[0-9a-f]{24}$/i)
+  expect(typeof item.title).toBe('string')
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

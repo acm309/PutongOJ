@@ -1,6 +1,6 @@
 import type { JudgerResult, Language } from '@putong-oj/shared'
 import { JudgeStatus, problemType } from '@putong-oj/shared'
-import test from 'ava'
+import { afterAll, expect } from 'vitest'
 import { Judger } from '../src/judge/judger.ts'
 import { createClient, integrationTest } from './helpers.ts'
 
@@ -24,7 +24,7 @@ const testcases = [
 
 const client = createClient()
 
-test.after.always(async () => {
+afterAll(async () => {
   await client.close()
 })
 
@@ -45,7 +45,7 @@ async function judgeCode (
   return await judger.getResult()
 }
 
-integrationTest('accepts C submissions', async (t) => {
+integrationTest('accepts C submissions', async () => {
   const result = await judgeCode(`
 #include <stdio.h>
 int main()
@@ -56,11 +56,11 @@ int main()
     return 0;
 }
 `, 1)
-  t.is(result.judge, JudgeStatus.Accepted)
-  t.true(result.testcases.every(testcase => testcase.judge === JudgeStatus.Accepted))
+  expect(result.judge).toBe(JudgeStatus.Accepted)
+  expect(result.testcases.every(testcase => testcase.judge === JudgeStatus.Accepted)).toBe(true)
 })
 
-integrationTest('accepts C++11 submissions', async (t) => {
+integrationTest('accepts C++11 submissions', async () => {
   const result = await judgeCode(`
 #include <iostream>
 using namespace std;
@@ -71,10 +71,10 @@ int main()
         cout << a+b << endl;
 }
 `, 2)
-  t.is(result.judge, JudgeStatus.Accepted)
+  expect(result.judge).toBe(JudgeStatus.Accepted)
 })
 
-integrationTest('accepts C++17 submissions', async (t) => {
+integrationTest('accepts C++17 submissions', async () => {
   const result = await judgeCode(`
 #include <iostream>
 int main()
@@ -84,10 +84,10 @@ int main()
         std::cout << a+b << '\\n';
 }
 `, 5)
-  t.is(result.judge, JudgeStatus.Accepted)
+  expect(result.judge).toBe(JudgeStatus.Accepted)
 })
 
-integrationTest('accepts Java submissions', async (t) => {
+integrationTest('accepts Java submissions', async () => {
   const result = await judgeCode(`
 import java.util.Scanner;
 public class Main {
@@ -101,20 +101,20 @@ public class Main {
     }
 }
 `, 3)
-  t.is(result.judge, JudgeStatus.Accepted)
+  expect(result.judge).toBe(JudgeStatus.Accepted)
 })
 
-integrationTest('accepts Python submissions', async (t) => {
+integrationTest('accepts Python submissions', async () => {
   const result = await judgeCode(`
 import sys
 for line in sys.stdin:
     a, b = map(int, line.split())
     print(a + b)
 `, 4)
-  t.is(result.judge, JudgeStatus.Accepted)
+  expect(result.judge).toBe(JudgeStatus.Accepted)
 })
 
-integrationTest('accepts PyPy submissions', async (t) => {
+integrationTest('accepts PyPy submissions', async () => {
   const result = await judgeCode(`
 while True:
     try:
@@ -123,33 +123,31 @@ while True:
         break
     print(a + b)
 `, 6)
-  t.is(result.judge, JudgeStatus.Accepted)
+  expect(result.judge).toBe(JudgeStatus.Accepted)
 })
 
-integrationTest('reports time limit exceeded and skips remaining cases', async (t) => {
+integrationTest('reports time limit exceeded and skips remaining cases', async () => {
   const result = await judgeCode('while True:\n\tpass\n', 4)
-  t.is(result.judge, JudgeStatus.TimeLimitExceeded)
-  t.is(result.testcases[0]?.judge, JudgeStatus.TimeLimitExceeded)
-  t.true(
-    result.testcases.slice(1)
-      .every(testcase => testcase.judge === JudgeStatus.Skipped),
-  )
+  expect(result.judge).toBe(JudgeStatus.TimeLimitExceeded)
+  expect(result.testcases[0]?.judge).toBe(JudgeStatus.TimeLimitExceeded)
+  expect(result.testcases.slice(1)
+    .every(testcase => testcase.judge === JudgeStatus.Skipped)).toBe(true)
 })
 
-integrationTest('reports runtime errors', async (t) => {
+integrationTest('reports runtime errors', async () => {
   const result = await judgeCode('print(1/0)\n', 4)
-  t.is(result.judge, JudgeStatus.RuntimeError)
-  t.true(result.testcases.every(testcase => testcase.judge === JudgeStatus.RuntimeError))
+  expect(result.judge).toBe(JudgeStatus.RuntimeError)
+  expect(result.testcases.every(testcase => testcase.judge === JudgeStatus.RuntimeError)).toBe(true)
 })
 
-integrationTest('reports compile errors', async (t) => {
+integrationTest('reports compile errors', async () => {
   const result = await judgeCode('int main() { return 0; }\n', 4)
-  t.is(result.judge, JudgeStatus.CompileError)
-  t.is(result.testcases.length, 0)
-  t.true(result.error.includes('SyntaxError'))
+  expect(result.judge).toBe(JudgeStatus.CompileError)
+  expect(result.testcases.length).toBe(0)
+  expect(result.error.includes('SyntaxError')).toBe(true)
 })
 
-integrationTest('reports wrong answers', async (t) => {
+integrationTest('reports wrong answers', async () => {
   const result = await judgeCode('print(42)\n', 4)
-  t.is(result.judge, JudgeStatus.WrongAnswer)
+  expect(result.judge).toBe(JudgeStatus.WrongAnswer)
 })

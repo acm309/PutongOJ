@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import logService from '../../../src/services/log.ts'
@@ -11,15 +11,15 @@ const requestRoot = supertest.agent(server)
 const requestUser = supertest.agent(server)
 const requestAnon = supertest.agent(server)
 
-test.before('Login root and normal user', async (t) => {
+beforeAll(async () => {
   const rootLogin = await requestRoot
     .post('/api/account/login')
     .send({
       username: userSeeds.admin.uid,
       password: await encryptData(userSeeds.admin.pwd!),
     })
-  t.is(rootLogin.status, 200)
-  t.true(rootLogin.body.success)
+  expect(rootLogin.status).toBe(200)
+  expect(rootLogin.body.success).toBe(true)
 
   const userLogin = await requestUser
     .post('/api/account/login')
@@ -27,50 +27,50 @@ test.before('Login root and normal user', async (t) => {
       username: userSeeds.primaryuser.uid,
       password: await encryptData(userSeeds.primaryuser.pwd!),
     })
-  t.is(userLogin.status, 200)
-  t.true(userLogin.body.success)
+  expect(userLogin.status).toBe(200)
+  expect(userLogin.body.success).toBe(true)
 })
 
-test('Anonymous cannot access log endpoint', async (t) => {
+it('anonymous cannot access log endpoint', async () => {
   const res = await requestAnon.get('/api/admin/logs')
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test('Non-admin user cannot access log endpoint', async (t) => {
+it('non-admin user cannot access log endpoint', async () => {
   const res = await requestUser.get('/api/admin/logs')
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test.serial('Log events triggered by requests are persisted and queryable', async (t) => {
+it('log events triggered by requests are persisted and queryable', async () => {
   // Flush the buffered writer so the login events reach MongoDB
   await logService.flush()
 
   const res = await requestRoot.get('/api/admin/logs')
     .query({ actor: userSeeds.admin.uid })
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const { docs, total } = res.body.data
   // Earlier test files may have logged events for the same actor,
   // so assert presence instead of an exact count
-  t.true(total >= 1)
-  t.true(docs.length >= 1)
-  t.true(docs.some((doc: any) => doc.message === 'Logged in'))
+  expect(total >= 1).toBe(true)
+  expect(docs.length >= 1).toBe(true)
+  expect(docs.some((doc: any) => doc.message === 'Logged in')).toBe(true)
   const loginDoc = docs.find((doc: any) => doc.message === 'Logged in')
-  t.is(loginDoc.actor.uid, userSeeds.admin.uid)
-  t.is(loginDoc.level, 'info')
-  t.true(typeof loginDoc.at === 'string')
-  t.true(loginDoc.at.length > 0)
+  expect(loginDoc.actor.uid).toBe(userSeeds.admin.uid)
+  expect(loginDoc.level).toBe('info')
+  expect(typeof loginDoc.at === 'string').toBe(true)
+  expect(loginDoc.at.length > 0).toBe(true)
   // 登录接口在 authn 之前创建会话，sessionId 由调用方传入
-  t.true(typeof loginDoc.sessionId === 'string')
-  t.true(loginDoc.sessionId.length > 0)
+  expect(typeof loginDoc.sessionId === 'string').toBe(true)
+  expect(loginDoc.sessionId.length > 0).toBe(true)
 })
 
-test.serial('Log endpoint filters by level', async (t) => {
+it('log endpoint filters by level', async () => {
   // Seed an error-level event so the assertion below is not vacuous
   logService.enqueue({
     at: new Date(),
@@ -81,13 +81,13 @@ test.serial('Log endpoint filters by level', async (t) => {
 
   const res = await requestRoot.get('/api/admin/logs')
     .query({ level: 'error' })
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.total >= 1)
-  t.true(res.body.data.docs.every((doc: any) => doc.level === 'error'))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.total >= 1).toBe(true)
+  expect(res.body.data.docs.every((doc: any) => doc.level === 'error')).toBe(true)
 })
 
-test.serial('Log endpoint searches message case-insensitively', async (t) => {
+it('log endpoint searches message case-insensitively', async () => {
   logService.enqueue({
     at: new Date(),
     level: 'info',
@@ -97,65 +97,65 @@ test.serial('Log endpoint searches message case-insensitively', async (t) => {
 
   const res = await requestRoot.get('/api/admin/logs')
     .query({ message: 'BACKGROUND JOB' })
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const { docs, total } = res.body.data
-  t.true(total >= 1)
-  t.true(docs.some((doc: any) => doc.message === 'probe background job alpha'))
+  expect(total >= 1).toBe(true)
+  expect(docs.some((doc: any) => doc.message === 'probe background job alpha')).toBe(true)
 })
 
-test.serial('Log endpoint filters by request id and client ip', async (t) => {
+it('log endpoint filters by request id and client ip', async () => {
   const source = await requestRoot.get('/api/admin/logs')
     .query({ actor: userSeeds.admin.uid, pageSize: 1 })
   const [ sample ] = source.body.data.docs
-  t.truthy(sample.requestId)
+  expect(sample.requestId).toBeTruthy()
 
   const byRequestId = await requestRoot.get('/api/admin/logs')
     .query({ requestId: sample.requestId })
-  t.true(byRequestId.body.success)
-  t.true(byRequestId.body.data.docs.every((doc: any) => doc.requestId === sample.requestId))
+  expect(byRequestId.body.success).toBe(true)
+  expect(byRequestId.body.data.docs.every((doc: any) => doc.requestId === sample.requestId)).toBe(true)
 
   const byClientIp = await requestRoot.get('/api/admin/logs')
     .query({ clientIp: sample.clientIp })
-  t.true(byClientIp.body.success)
-  t.true(byClientIp.body.data.docs.every((doc: any) => doc.clientIp === sample.clientIp))
+  expect(byClientIp.body.success).toBe(true)
+  expect(byClientIp.body.data.docs.every((doc: any) => doc.clientIp === sample.clientIp)).toBe(true)
 })
 
-test.serial('Log endpoint rejects invalid query params', async (t) => {
+it('log endpoint rejects invalid query params', async () => {
   const res = await requestRoot.get('/api/admin/logs')
     .query({ level: 'critical' })
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Mutations are logged', async (t) => {
+it('mutations are logged', async () => {
   const create = await requestRoot.post('/api/admin/tags')
     .send({ name: 'log-probe', color: 'blue' })
-  t.is(create.status, 200)
-  t.true(create.body.success)
+  expect(create.status).toBe(200)
+  expect(create.body.success).toBe(true)
 
   await logService.flush()
 
   const res = await requestRoot.get('/api/admin/logs')
     .query({ actor: userSeeds.admin.uid })
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const doc = res.body.data.docs.find((item: any) => /^Created tag <[0-9a-f]{24}>$/.test(item.message))
-  t.truthy(doc)
-  t.is(doc.actor.uid, userSeeds.admin.uid)
+  expect(doc).toBeTruthy()
+  expect(doc.actor.uid).toBe(userSeeds.admin.uid)
 })
 
-test.serial('Log pagination returns consistent metadata', async (t) => {
+it('log pagination returns consistent metadata', async () => {
   const res = await requestRoot.get('/api/admin/logs')
     .query({ pageSize: 2 })
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const { docs, limit, page } = res.body.data
-  t.is(limit, 2)
-  t.is(page, 1)
-  t.true(docs.length <= 2)
+  expect(limit).toBe(2)
+  expect(page).toBe(1)
+  expect(docs.length <= 2).toBe(true)
 })

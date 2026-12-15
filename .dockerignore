@@ -5,7 +5,6 @@
 **/dist/
 **/node_modules/
 /.turbo/
-apps/server/coverage.lcov
 apps/server/coverage/
 apps/server/dist/
 apps/server/test/

@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { userSeeds } from '../../seeds/user.ts'
@@ -7,7 +7,7 @@ import { userSeeds } from '../../seeds/user.ts'
 const server = app.listen()
 const request = supertest.agent(server)
 
-test('Bannded user login', async (t) => {
+it('bannded user login', async () => {
   const res = await request
     .post('/api/account/login')
     .send({
@@ -15,12 +15,12 @@ test('Bannded user login', async (t) => {
       password: await encryptData(userSeeds.banned.pwd!),
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Non-exist user login', async (t) => {
+it('non-exist user login', async () => {
   const res = await request
     .post('/api/account/login')
     .send({
@@ -28,12 +28,12 @@ test('Non-exist user login', async (t) => {
       password: await encryptData('non-exist'),
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Wrong password login', async (t) => {
+it('wrong password login', async () => {
   const res = await request
     .post('/api/account/login')
     .send({
@@ -41,20 +41,20 @@ test('Wrong password login', async (t) => {
       password: await encryptData('wrong-password'),
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Get session profile without login', async (t) => {
+it('get session profile without login', async () => {
   const res = await request
     .get('/api/account/profile')
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

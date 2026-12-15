@@ -21,7 +21,6 @@ code through the go-judge sandbox, and publishes result notifications.
 pnpm --filter @putong-oj/judger dev
 pnpm --filter @putong-oj/judger build
 pnpm --filter @putong-oj/judger start
-pnpm --filter @putong-oj/judger test:unit
 PTOJ_RUN_INTEGRATION=1 pnpm --filter @putong-oj/judger test
 ```
 

@@ -1,5 +1,5 @@
 import { JudgeStatus, Language, problemType } from '@putong-oj/shared'
-import test from 'ava'
+import { afterAll, expect } from 'vitest'
 import { Judger } from '../src/judge/judger.ts'
 import { createClient, integrationTest } from './helpers.ts'
 
@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
 
 const client = createClient()
 
-test.after.always(async () => {
+afterAll(async () => {
   await client.close()
 })
 
@@ -65,7 +65,7 @@ async function judgeInteraction (
   return await judger.getResult()
 }
 
-integrationTest('accepts an interactive submission', async (t) => {
+integrationTest('accepts an interactive submission', async () => {
   const result = await judgeInteraction(`
 from sys import stdin, stdout
 
@@ -82,25 +82,25 @@ while l <= r:
     else:
         break
 `)
-  t.is(result.judge, JudgeStatus.Accepted)
+  expect(result.judge).toBe(JudgeStatus.Accepted)
 })
 
-integrationTest('rejects an interactive wrong answer', async (t) => {
+integrationTest('rejects an interactive wrong answer', async () => {
   const result = await judgeInteraction(`
 from sys import stdout
 
 print(-1)
 stdout.flush()
 `)
-  t.is(result.judge, JudgeStatus.WrongAnswer)
+  expect(result.judge).toBe(JudgeStatus.WrongAnswer)
 })
 
-integrationTest('reports interactive runtime errors', async (t) => {
+integrationTest('reports interactive runtime errors', async () => {
   const result = await judgeInteraction('0/0\n')
-  t.is(result.judge, JudgeStatus.RuntimeError)
+  expect(result.judge).toBe(JudgeStatus.RuntimeError)
 })
 
-integrationTest('reports a bad interactor as a system error', async (t) => {
+integrationTest('reports a bad interactor as a system error', async () => {
   const result = await judgeInteraction(`
 from sys import stdin, stdout
 
@@ -117,5 +117,5 @@ while l <= r:
     else:
         break
 `, interactorCode.replace('quitf(_ok, ', 'return -1; //'))
-  t.is(result.judge, JudgeStatus.SystemError)
+  expect(result.judge).toBe(JudgeStatus.SystemError)
 })

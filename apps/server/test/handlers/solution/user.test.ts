@@ -1,7 +1,7 @@
 import { Contest, Problem, Solution, User } from '@putong-oj/db'
 import { Language } from '@putong-oj/shared'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -16,14 +16,14 @@ let contestId: number | null = null
 let futureContestId: number | null = null
 let endedContestId: number | null = null
 
-test.before(async (t) => {
+beforeAll(async () => {
   const adminLogin = await adminRequest
     .post('/api/account/login')
     .send({
       username: 'admin',
       password: await encryptData(deploy.adminInitPwd),
     })
-  t.is(adminLogin.status, 200)
+  expect(adminLogin.status).toBe(200)
 
   const res = await request
     .post('/api/account/login')
@@ -31,7 +31,7 @@ test.before(async (t) => {
       username: 'primaryuser',
       password: await encryptData(userSeeds.primaryuser.pwd!),
     })
-  t.is(res.status, 200)
+  expect(res.status).toBe(200)
 
   const createdContest = await adminRequest
     .post('/api/contests')
@@ -42,15 +42,15 @@ test.before(async (t) => {
       isHidden: false,
       isPublic: true,
     })
-  t.is(createdContest.status, 200)
-  t.true(createdContest.body.success)
+  expect(createdContest.status).toBe(200)
+  expect(createdContest.body.success).toBe(true)
   contestId = createdContest.body.data.contestId
 
   const updatedContest = await adminRequest
     .put(`/api/contests/${contestId}/configs`)
     .send({ problems: [ 1000 ] })
-  t.is(updatedContest.status, 200)
-  t.true(updatedContest.body.success)
+  expect(updatedContest.status).toBe(200)
+  expect(updatedContest.body.success).toBe(true)
 
   const createdFutureContest = await adminRequest
     .post('/api/contests')
@@ -61,15 +61,15 @@ test.before(async (t) => {
       isHidden: false,
       isPublic: true,
     })
-  t.is(createdFutureContest.status, 200)
-  t.true(createdFutureContest.body.success)
+  expect(createdFutureContest.status).toBe(200)
+  expect(createdFutureContest.body.success).toBe(true)
   futureContestId = createdFutureContest.body.data.contestId
 
   const updatedFutureContest = await adminRequest
     .put(`/api/contests/${futureContestId}/configs`)
     .send({ problems: [ 1000 ] })
-  t.is(updatedFutureContest.status, 200)
-  t.true(updatedFutureContest.body.success)
+  expect(updatedFutureContest.status).toBe(200)
+  expect(updatedFutureContest.body.success).toBe(true)
 
   const createdEndedContest = await adminRequest
     .post('/api/contests')
@@ -80,36 +80,36 @@ test.before(async (t) => {
       isHidden: false,
       isPublic: true,
     })
-  t.is(createdEndedContest.status, 200)
-  t.true(createdEndedContest.body.success)
+  expect(createdEndedContest.status).toBe(200)
+  expect(createdEndedContest.body.success).toBe(true)
   endedContestId = createdEndedContest.body.data.contestId
 
   const updatedEndedContest = await adminRequest
     .put(`/api/contests/${endedContestId}/configs`)
     .send({ problems: [ 1000 ] })
-  t.is(updatedEndedContest.status, 200)
-  t.true(updatedEndedContest.body.success)
+  expect(updatedEndedContest.status).toBe(200)
+  expect(updatedEndedContest.body.success).toBe(true)
 
   const participate = await request
     .post(`/api/contests/${contestId}/participation`)
     .send({})
-  t.is(participate.status, 200)
-  t.true(participate.body.success)
+  expect(participate.status).toBe(200)
+  expect(participate.body.success).toBe(true)
 
   const participateFuture = await request
     .post(`/api/contests/${futureContestId}/participation`)
     .send({})
-  t.is(participateFuture.status, 200)
-  t.true(participateFuture.body.success)
+  expect(participateFuture.status).toBe(200)
+  expect(participateFuture.body.success).toBe(true)
 
   const participateEnded = await request
     .post(`/api/contests/${endedContestId}/participation`)
     .send({})
-  t.is(participateEnded.status, 200)
-  t.true(participateEnded.body.success)
+  expect(participateEnded.status).toBe(200)
+  expect(participateEnded.body.success).toBe(true)
 })
 
-test.serial('Submit a solution', async (t) => {
+it('submit a solution', async () => {
   const code = `
     #include <iostream>
 
@@ -127,59 +127,59 @@ test.serial('Submit a solution', async (t) => {
       language: Language.Cpp17,
     })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   sid = res.body.data.sid
 
   res = await request.get(`/api/status/${sid}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.data.code, code)
+  expect(res.status).toBe(200)
+  expect(res.body.data.code).toBe(code)
 
   const solution = await Solution.findOne({ sid }).lean()
   const problem = await Problem.findOne({ pid: 1000 }).select('_id').lean()
   const user = await User.findOne({ uid: userSeeds.primaryuser.uid }).select('_id').lean()
-  t.true(solution?.problem.equals(problem?._id))
-  t.true(solution?.user.equals(user?._id))
-  t.false(Object.hasOwn(solution ?? {}, 'pid'))
-  t.false(Object.hasOwn(solution ?? {}, 'uid'))
+  expect(solution?.problem.equals(problem?._id)).toBe(true)
+  expect(solution?.user.equals(user?._id)).toBe(true)
+  expect(Object.hasOwn(solution ?? {}, 'pid')).toBe(false)
+  expect(Object.hasOwn(solution ?? {}, 'uid')).toBe(false)
 })
 
-test('Status fails to find one', async (t) => {
+it('status fails to find one', async () => {
   const res = await request
     .get('/api/status/87654321')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test('Status fails to delete', async (t) => {
+it('status fails to delete', async () => {
   const res = await request
     .del('/api/status/1000')
 
-  t.is(res.status, 405)
+  expect(res.status).toBe(405)
 })
 
-test('Status fails to update', async (t) => {
+it('status fails to update', async () => {
   const res = await request
     .put('/api/status/1000')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Can not see solution of another user', async (t) => {
+it('can not see solution of another user', async () => {
   const res = await request
     .get('/api/status/1')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test('Code is too long', async (t) => {
+it('code is too long', async () => {
   const code = `
     #include <iostream>
 
@@ -198,12 +198,12 @@ test('Code is too long', async (t) => {
       language: Language.Cpp17,
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test('Code is too short', async (t) => {
+it('code is too short', async () => {
   const code = '1;'
   const res = await request
     .post('/api/status/')
@@ -213,22 +213,22 @@ test('Code is too short', async (t) => {
       language: Language.Cpp17,
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Contest submission rejects disallowed language', async (t) => {
+it('contest submission rejects disallowed language', async () => {
   if (!contestId) {
-    return t.fail('No contestId from setup')
+    return expect.fail('No contestId from setup')
   }
 
   const configRes = await adminRequest
     .put(`/api/contests/${contestId}/configs`)
     .send({ allowedLanguages: [ Language.Cpp17 ] })
 
-  t.is(configRes.status, 200)
-  t.true(configRes.body.success)
+  expect(configRes.status).toBe(200)
+  expect(configRes.body.success).toBe(true)
 
   const javaCode = `
     public class Main {
@@ -247,14 +247,14 @@ test.serial('Contest submission rejects disallowed language', async (t) => {
       language: Language.Java,
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Contest submission accepts allowed language', async (t) => {
+it('contest submission accepts allowed language', async () => {
   if (!contestId) {
-    return t.fail('No contestId from setup')
+    return expect.fail('No contestId from setup')
   }
 
   const code = `
@@ -275,18 +275,18 @@ test.serial('Contest submission accepts allowed language', async (t) => {
       language: Language.Cpp17,
     })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const solution = await Solution.findOne({ sid: res.body.data.sid }).lean()
   const contest = await Contest.findOne({ contestId }).select('_id').lean()
-  t.true(solution?.contest?.equals(contest?._id))
-  t.false(Object.hasOwn(solution, 'mid'))
+  expect(solution?.contest?.equals(contest?._id)).toBe(true)
+  expect(Object.hasOwn(solution, 'mid')).toBe(false)
 })
 
-test.serial('Contest submission is rejected before the contest starts', async (t) => {
+it('contest submission is rejected before the contest starts', async () => {
   if (!futureContestId) {
-    return t.fail('No futureContestId from setup')
+    return expect.fail('No futureContestId from setup')
   }
 
   const code = `
@@ -307,15 +307,15 @@ test.serial('Contest submission is rejected before the contest starts', async (t
       language: Language.Cpp17,
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 403)
-  t.is(res.body.message, 'Permission denied')
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
+  expect(res.body.message).toBe('Permission denied')
 })
 
-test.serial('Contest submission is rejected after the contest ends', async (t) => {
+it('contest submission is rejected after the contest ends', async () => {
   if (!endedContestId) {
-    return t.fail('No endedContestId from setup')
+    return expect.fail('No endedContestId from setup')
   }
 
   const code = `
@@ -336,12 +336,12 @@ test.serial('Contest submission is rejected after the contest ends', async (t) =
       language: Language.Cpp17,
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 400)
-  t.is(res.body.message, 'Contest is ended!')
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
+  expect(res.body.message).toBe('Contest is ended!')
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

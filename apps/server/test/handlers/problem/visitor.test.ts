@@ -1,57 +1,57 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { problemSeeds } from '../../seeds/problem.ts'
 
 const server = app.listen()
 const request = supertest.agent(server)
 
-test('Problem list', async (t) => {
+it('problem list', async () => {
   const res = await request
     .get('/api/problem')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(Array.isArray(res.body.data.list.docs))
-  t.truthy(Array.isArray(res.body.data.solved))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data.list.docs)).toBeTruthy()
+  expect(Array.isArray(res.body.data.solved)).toBeTruthy()
 
   if (res.body.data.list.docs.length > 0) {
-    t.truthy(res.body.data.list.docs[0].title)
-    t.truthy(res.body.data.list.docs[0].pid)
+    expect(res.body.data.list.docs[0].title).toBeTruthy()
+    expect(res.body.data.list.docs[0].pid).toBeTruthy()
   }
 })
 
-test('Problem find one', async (t) => {
+it('problem find one', async () => {
   const res = await request
     .get('/api/problem/1001')
 
-  t.is(res.status, 200)
+  expect(res.status).toBe(200)
 
   const n = problemSeeds.find(item => item.title === res.body.data.title)!
 
   for (const [ key, value ] of Object.entries(n)) {
-    t.deepEqual(res.body.data[key], value)
+    expect(res.body.data[key]).toEqual(value)
   }
 })
 
-test('Problem should fail to find one', async (t) => {
+it('problem should fail to find one', async () => {
   const res = await request
     .get('/api/problem/10000')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test('Pid is not a number', async (t) => {
+it('pid is not a number', async () => {
   const res = await request
     .get('/api/problem/xx')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

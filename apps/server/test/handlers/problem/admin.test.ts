@@ -1,6 +1,6 @@
 import { Problem } from '@putong-oj/db'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -8,7 +8,7 @@ import { deploy } from '../../../src/utils/constants.ts'
 const server = app.listen()
 const request = supertest.agent(server)
 
-test.before('Login', async (t) => {
+beforeAll(async () => {
   const login = await request
     .post('/api/account/login')
     .send({
@@ -16,12 +16,12 @@ test.before('Login', async (t) => {
       password: await encryptData(deploy.adminInitPwd),
     })
 
-  t.is(login.status, 200)
+  expect(login.status).toBe(200)
 })
 
 let createPid: number | null = null
 
-test.serial('create a new problem', async (t) => {
+it('create a new problem', async () => {
   const create = await request
     .post('/api/problem')
     .send({
@@ -33,48 +33,48 @@ test.serial('create a new problem', async (t) => {
       out: '2->4->8',
     })
 
-  t.is(create.status, 200)
+  expect(create.status).toBe(200)
 
   createPid = create.body.data.pid
 })
 
-test.serial('Update a problem', async (t) => {
+it('update a problem', async () => {
   const update = await request
     .put(`/api/problem/${createPid}`)
     .send({
       title: '更新新建题目',
       description: '应该可以更新成功吧',
     })
-  t.is(update.status, 200)
+  expect(update.status).toBe(200)
 
   const find = await request
     .get(`/api/problem/${createPid}`)
 
-  t.is(find.status, 200)
-  t.is(find.body.data.title, '更新新建题目')
-  t.is(find.body.data.description, '应该可以更新成功吧')
+  expect(find.status).toBe(200)
+  expect(find.body.data.title).toBe('更新新建题目')
+  expect(find.body.data.description).toBe('应该可以更新成功吧')
 })
 
-test.serial('Delete a Problem', async (t) => {
+it('delete a Problem', async () => {
   const del = await request
     .delete(`/api/problem/${createPid}`)
-  t.is(del.status, 200)
+  expect(del.status).toBe(200)
 
   const find = await request
     .get(`/api/problem/${createPid}`)
 
-  t.is(find.status, 200)
-  t.false(find.body.success)
-  t.is(find.body.code, 404)
+  expect(find.status).toBe(200)
+  expect(find.body.success).toBe(false)
+  expect(find.body.code).toBe(404)
 
   const deletedProblem = await Problem.findOne({ pid: createPid }).select('deletedAt').lean()
-  t.truthy(deletedProblem?.deletedAt)
+  expect(deletedProblem?.deletedAt).toBeTruthy()
 
   const list = await request.get('/api/problem?page=-1')
-  t.is(list.status, 200)
-  t.false(list.body.data.list.docs.some((problem: { pid: number }) => problem.pid === createPid))
+  expect(list.status).toBe(200)
+  expect(list.body.data.list.docs.some((problem: { pid: number }) => problem.pid === createPid)).toBe(false)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

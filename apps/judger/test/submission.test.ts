@@ -1,8 +1,8 @@
 import { Language, problemType } from '@putong-oj/shared'
-import test from 'ava'
+import { expect, it } from 'vitest'
 import { buildJudgerTask } from '../src/services/submission.ts'
 
-test('builds a judger task from database records', (t) => {
+it('builds a judger task from database records', () => {
   const submission = buildJudgerTask(
     {
       sid: 42,
@@ -21,7 +21,7 @@ test('builds a judger task from database records', (t) => {
     '/app/data',
   )
 
-  t.deepEqual(submission, {
+  expect(submission).toEqual({
     sid: 42,
     timeLimit: 1000,
     memoryLimit: 32768,

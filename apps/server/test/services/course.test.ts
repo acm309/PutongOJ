@@ -1,7 +1,7 @@
 import type { CourseDocument } from '@putong-oj/db'
 import type { CourseEntityEditable } from '@putong-oj/shared'
 import { User } from '@putong-oj/db'
-import test from 'ava'
+import { expect, it } from 'vitest'
 import courseService from '../../src/services/course.ts'
 import { userSeeds } from '../seeds/user.ts'
 import '../../src/config/db.ts'
@@ -23,93 +23,91 @@ const courseRoleBasic = Object.freeze({
   basic: true,
 })
 
-test('findCourses', async (t) => {
+it('findCourses', async () => {
   const result = await courseService.findCourses({
     page: 1,
     pageSize: 1,
   })
 
-  t.truthy(result)
-  t.is(result.docs.length, 1)
-  t.true(result.pages > 1)
-  t.deepEqual(
-    Object.keys(result.docs[0]).sort(),
-    [ 'id', 'name', 'description', 'encrypt' ].sort())
-  t.is(typeof result.docs[0].id, 'string')
-  t.is(typeof result.docs[0].name, 'string')
-  t.is(typeof result.docs[0].description, 'string')
-  t.is(typeof result.docs[0].encrypt, 'number')
+  expect(result).toBeTruthy()
+  expect(result.docs.length).toBe(1)
+  expect(result.pages > 1).toBe(true)
+  expect(Object.keys(result.docs[0]).sort()).toEqual([ 'id', 'name', 'description', 'encrypt' ].sort())
+  expect(typeof result.docs[0].id).toBe('string')
+  expect(typeof result.docs[0].name).toBe('string')
+  expect(typeof result.docs[0].description).toBe('string')
+  expect(typeof result.docs[0].encrypt).toBe('number')
 })
 
-test('findCourses (keyword)', async (t) => {
+it('findCourses (keyword)', async () => {
   const result = await courseService.findCourses({
     page: 1,
     pageSize: 10,
     keyword: 'java',
   })
 
-  t.truthy(result)
-  t.true(result.docs.length > 0)
-  t.true(result.docs.every(course => course.name.toLowerCase().includes('java')))
+  expect(result).toBeTruthy()
+  expect(result.docs.length > 0).toBe(true)
+  expect(result.docs.every(course => course.name.toLowerCase().includes('java'))).toBe(true)
 })
 
-test('createCourse (name too short)', async (t) => {
+it('createCourse (name too short)', async () => {
   const course = { ...testCourse, name: 'CP' }
-  await t.throwsAsync(courseService.createCourse(course))
+  await expect(courseService.createCourse(course)).rejects.toThrow()
 })
 
-test('createCourse (name too long)', async (t) => {
+it('createCourse (name too long)', async () => {
   const course = { ...testCourse, name: 'C'.repeat(31) }
-  await t.throwsAsync(courseService.createCourse(course))
+  await expect(courseService.createCourse(course)).rejects.toThrow()
 })
 
-test('createCourse (description too long)', async (t) => {
+it('createCourse (description too long)', async () => {
   const course = { ...testCourse, description: 'A'.repeat(101) }
-  await t.throwsAsync(courseService.createCourse(course))
+  await expect(courseService.createCourse(course)).rejects.toThrow()
 })
 
-test.serial('createCourse (serial)', async (t) => {
+it('createCourse (serial)', async () => {
   const course = await courseService.createCourse(testCourse)
 
-  t.truthy(course)
-  t.is(typeof course.id, 'string')
-  t.is(course.name, testCourse.name)
-  t.is(course.description, testCourse.description)
-  t.is(course.encrypt, testCourse.encrypt)
+  expect(course).toBeTruthy()
+  expect(typeof course.id).toBe('string')
+  expect(course.name).toBe(testCourse.name)
+  expect(course.description).toBe(testCourse.description)
+  expect(course.encrypt).toBe(testCourse.encrypt)
 
   testContext.course = course
 })
 
-test('getCourse (non-existent course)', async (t) => {
+it('getCourse (non-existent course)', async () => {
   const course = await courseService.getCourse('000000000000000000000000')
-  t.is(course, null)
+  expect(course).toBe(null)
 })
 
-test.serial('getCourse (serial)', async (t) => {
+it('getCourse (serial)', async () => {
   const courseId = testContext.course?.id
   if (!courseId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const course = await courseService.getCourse(courseId)
 
-  t.truthy(course)
-  t.is(course?.id, courseId)
-  t.is(course?.name, testCourse.name)
-  t.is(course?.description, testCourse.description)
-  t.is(course?.encrypt, testCourse.encrypt)
-  t.true(course?.isPublic)
-  t.false(course?.isPrivate)
+  expect(course).toBeTruthy()
+  expect(course?.id).toBe(courseId)
+  expect(course?.name).toBe(testCourse.name)
+  expect(course?.description).toBe(testCourse.description)
+  expect(course?.encrypt).toBe(testCourse.encrypt)
+  expect(course?.isPublic).toBe(true)
+  expect(course?.isPrivate).toBe(false)
 })
 
-test('updateCourse (non-existent course)', async (t) => {
+it('updateCourse (non-existent course)', async () => {
   const result = await courseService.updateCourse('000000000000000000000000', {})
-  t.is(result, null)
+  expect(result).toBe(null)
 })
 
-test.serial('updateCourse (serial)', async (t) => {
+it('updateCourse (serial)', async () => {
   const courseId = testContext.course?.id
   if (!courseId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const updatedCourse = await courseService.updateCourse(
     courseId,
@@ -118,16 +116,16 @@ test.serial('updateCourse (serial)', async (t) => {
       description: 'An advanced course about C programming',
     })
 
-  t.truthy(updatedCourse)
-  t.is(updatedCourse?.id, courseId)
-  t.is(updatedCourse?.name, 'Advanced C Programming')
-  t.is(updatedCourse?.description, 'An advanced course about C programming')
+  expect(updatedCourse).toBeTruthy()
+  expect(updatedCourse?.id).toBe(courseId)
+  expect(updatedCourse?.name).toBe('Advanced C Programming')
+  expect(updatedCourse?.description).toBe('An advanced course about C programming')
 })
 
-test.serial('findCourses (sort by updatedAt desc)', async (t) => {
+it('findCourses (sort by updatedAt desc)', async () => {
   const courseId = testContext.course?.id
   if (!courseId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
 
   const result = await courseService.findCourses({
@@ -135,19 +133,19 @@ test.serial('findCourses (sort by updatedAt desc)', async (t) => {
     pageSize: 10,
   })
 
-  t.truthy(result)
-  t.is(result.docs[0]?.id, courseId)
+  expect(result).toBeTruthy()
+  expect(result.docs[0]?.id).toBe(courseId)
 })
 
-test.serial('updateCourseMember (serial)', async (t) => {
+it('updateCourseMember (serial)', async () => {
   const courseObjectId = testContext.course?._id
   const user = await User.findOne({ uid: testUser.uid })
   if (!user) {
-    return t.fail('Test user does not exist')
+    return expect.fail('Test user does not exist')
   }
   const testUserObjectId = user._id
   if (!courseObjectId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const result = await courseService.updateCourseMember(
     courseObjectId,
@@ -155,141 +153,141 @@ test.serial('updateCourseMember (serial)', async (t) => {
     courseRoleEntire,
   )
 
-  t.true(result)
+  expect(result).toBe(true)
 })
 
-test.serial('getCourseMember (non-existent user)', async (t) => {
+it('getCourseMember (non-existent user)', async () => {
   const courseObjectId = testContext.course?._id
   if (!courseObjectId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const result = await courseService.getCourseMember(
     courseObjectId,
     'ScourseNonExist',
   )
 
-  t.is(result, null)
+  expect(result).toBe(null)
 })
 
-test.serial('getCourseMember (serial)', async (t) => {
+it('getCourseMember (serial)', async () => {
   const courseObjectId = testContext.course?._id
   if (!courseObjectId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const result = await courseService.getCourseMember(
     courseObjectId,
     testUser.uid as string,
   )
   if (!result) {
-    return t.fail('Failed to retrieve course member')
+    return expect.fail('Failed to retrieve course member')
   }
 
-  t.truthy(result)
-  t.is(result.user.uid, testUser.uid)
-  t.deepEqual(result.role, courseRoleEntire)
+  expect(result).toBeTruthy()
+  expect(result.user.uid).toBe(testUser.uid)
+  expect(result.role).toEqual(courseRoleEntire)
 })
 
-test.serial('getCourseMember (non-member user)', async (t) => {
+it('getCourseMember (non-member user)', async () => {
   const courseObjectId = testContext.course?._id
   if (!courseObjectId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const result = await courseService.getCourseMember(
     courseObjectId,
     adminUser.uid,
   )
   if (!result) {
-    return t.fail('Failed to retrieve course member for admin user')
+    return expect.fail('Failed to retrieve course member for admin user')
   }
 
-  t.truthy(result)
-  t.is(result.user.uid, adminUser.uid)
-  t.deepEqual(result.role, courseRoleNone)
+  expect(result).toBeTruthy()
+  expect(result.user.uid).toBe(adminUser.uid)
+  expect(result.role).toEqual(courseRoleNone)
 })
 
-test.serial('findCourseMembers (serial)', async (t) => {
+it('findCourseMembers (serial)', async () => {
   const courseId = testContext.course?._id
   if (!courseId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const members = await courseService.findCourseMembers(courseId, {
     page: 1,
     pageSize: 1,
   })
 
-  t.truthy(members)
-  t.is(members.limit, 1)
-  t.is(members.page, 1)
-  t.is(members.pages, 1)
-  t.is(members.total, 1)
-  t.is(members.docs.length, 1)
-  t.is(members.docs[0].user.uid, testUser.uid)
-  t.deepEqual(members.docs[0].role, courseRoleEntire)
-  t.is(typeof members.docs[0].createdAt, 'number')
-  t.is(typeof members.docs[0].updatedAt, 'number')
+  expect(members).toBeTruthy()
+  expect(members.limit).toBe(1)
+  expect(members.page).toBe(1)
+  expect(members.pages).toBe(1)
+  expect(members.total).toBe(1)
+  expect(members.docs.length).toBe(1)
+  expect(members.docs[0].user.uid).toBe(testUser.uid)
+  expect(members.docs[0].role).toEqual(courseRoleEntire)
+  expect(typeof members.docs[0].createdAt).toBe('number')
+  expect(typeof members.docs[0].updatedAt).toBe('number')
 })
 
-test.serial('removeCourseMember (non-existent user)', async (t) => {
+it('removeCourseMember (non-existent user)', async () => {
   const courseObjectId = testContext.course?._id
   if (!courseObjectId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const result = await courseService.removeCourseMember(
     courseObjectId,
     'ScourseNonExist',
   )
 
-  t.false(result)
+  expect(result).toBe(false)
 })
 
-test.serial('getUserRole (entire)', async (t) => {
+it('getUserRole (entire)', async () => {
   const user = await User.findOne({ uid: testUser.uid })
   if (!user) {
-    return t.fail('Test user does not exist')
+    return expect.fail('Test user does not exist')
   }
   if (!testContext.course) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const role = await courseService.getUserRole(user, testContext.course)
 
-  t.deepEqual(role, courseRoleEntire)
+  expect(role).toEqual(courseRoleEntire)
 })
 
-test.serial('removeCourseMember (serial)', async (t) => {
+it('removeCourseMember (serial)', async () => {
   const courseObjectId = testContext.course?._id
   if (!courseObjectId) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const result = await courseService.removeCourseMember(
     courseObjectId,
     testUser.uid,
   )
 
-  t.true(result)
+  expect(result).toBe(true)
 })
 
-test.serial('getUserRole (basic)', async (t) => {
+it('getUserRole (basic)', async () => {
   const user = await User.findOne({ uid: testUser.uid })
   if (!user) {
-    return t.fail('Test user does not exist')
+    return expect.fail('Test user does not exist')
   }
   if (!testContext.course) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const role = await courseService.getUserRole(user, testContext.course)
 
-  t.deepEqual(role, courseRoleBasic)
+  expect(role).toEqual(courseRoleBasic)
 })
 
-test.serial('getUserRole (admin has entire)', async (t) => {
+it('getUserRole (admin has entire)', async () => {
   const user = await User.findOne({ uid: adminUser.uid })
   if (!user) {
-    return t.fail('Admin user does not exist')
+    return expect.fail('Admin user does not exist')
   }
   if (!testContext.course) {
-    return t.fail('Previous test did not create a course successfully')
+    return expect.fail('Previous test did not create a course successfully')
   }
   const role = await courseService.getUserRole(user, testContext.course)
 
-  t.deepEqual(role, courseRoleEntire)
+  expect(role).toEqual(courseRoleEntire)
 })

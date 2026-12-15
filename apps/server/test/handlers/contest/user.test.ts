@@ -1,6 +1,6 @@
 import { ParticipationStatus } from '@putong-oj/shared'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -36,7 +36,7 @@ const makeContest = (overrides: object) => ({
   ...overrides,
 })
 
-test.before('Setup: admin creates test contests and user logs in', async (t) => {
+beforeAll(async () => {
   // Login as admin
   const adminLogin = await adminAgent
     .post('/api/account/login')
@@ -44,21 +44,21 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
       username: 'admin',
       password: await encryptData(deploy.adminInitPwd),
     })
-  t.is(adminLogin.status, 200)
-  t.true(adminLogin.body.success)
+  expect(adminLogin.status).toBe(200)
+  expect(adminLogin.body.success).toBe(true)
 
   // Create a public contest
   const pub = await adminAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User Public Contest', isPublic: true }))
-  t.true(pub.body.success, `Create public contest failed: ${pub.body.message}`)
+  expect(pub.body.success, `Create public contest failed: ${pub.body.message}`).toBe(true)
   state.publicContestId = pub.body.data.contestId
 
   // Create a password-protected contest
   const passwordContestRes = await adminAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User Password Contest' }))
-  t.true(passwordContestRes.body.success)
+  expect(passwordContestRes.body.success).toBe(true)
   state.passwordContestId = passwordContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.passwordContestId}/configs`)
@@ -68,7 +68,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
   const ipContestRes = await adminAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User IP Blocked Contest', isPublic: true }))
-  t.true(ipContestRes.body.success)
+  expect(ipContestRes.body.success).toBe(true)
   state.ipBlockedContestId = ipContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.ipBlockedContestId}/configs`)
@@ -81,7 +81,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
       startsAt: new Date(now + 60 * 60_000).toISOString(),
       endsAt: new Date(now + 3 * 60 * 60_000).toISOString(),
     })
-  t.true(futureContestRes.body.success)
+  expect(futureContestRes.body.success).toBe(true)
   state.futureContestId = futureContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.futureContestId}/configs`)
@@ -94,7 +94,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
       startsAt: new Date(now - 3 * 60 * 60_000).toISOString(),
       endsAt: new Date(now - 60 * 60_000).toISOString(),
     })
-  t.true(endedContestRes.body.success)
+  expect(endedContestRes.body.success).toBe(true)
   state.endedContestId = endedContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.endedContestId}/configs`)
@@ -104,7 +104,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
   const earlyExitContestRes = await adminAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User Early Exit Contest', isPublic: true }))
-  t.true(earlyExitContestRes.body.success)
+  expect(earlyExitContestRes.body.success).toBe(true)
   state.earlyExitContestId = earlyExitContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.earlyExitContestId}/configs`)
@@ -118,7 +118,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
       startsAt: new Date(now - 3 * 60 * 60_000).toISOString(),
       endsAt: new Date(now - 60 * 60_000).toISOString(),
     })
-  t.true(endedEarlyExitContestRes.body.success)
+  expect(endedEarlyExitContestRes.body.success).toBe(true)
   state.endedContestWithEarlyExitId = endedEarlyExitContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.endedContestWithEarlyExitId}/configs`)
@@ -128,7 +128,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
   const allowedUserContestRes = await adminAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User Allow-listed Contest', isPublic: false }))
-  t.true(allowedUserContestRes.body.success)
+  expect(allowedUserContestRes.body.success).toBe(true)
   state.allowedUserContestId = allowedUserContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.allowedUserContestId}/configs`)
@@ -138,7 +138,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
   const allowGroupRes = await adminAgent
     .post('/api/admin/groups')
     .send({ name: 'User Allow Group' })
-  t.true(allowGroupRes.body.success)
+  expect(allowGroupRes.body.success).toBe(true)
   const allowGroupId: string = allowGroupRes.body.data.id
   await adminAgent
     .put(`/api/admin/groups/${allowGroupId}/members`)
@@ -147,7 +147,7 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
   const allowedGroupContestRes = await adminAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User Allowed Group Contest', isPublic: false }))
-  t.true(allowedGroupContestRes.body.success)
+  expect(allowedGroupContestRes.body.success).toBe(true)
   state.allowedGroupContestId = allowedGroupContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.allowedGroupContestId}/configs`)
@@ -157,13 +157,13 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
   const denyGroupRes = await adminAgent
     .post('/api/admin/groups')
     .send({ name: 'User Deny Group' })
-  t.true(denyGroupRes.body.success)
+  expect(denyGroupRes.body.success).toBe(true)
   const denyGroupId: string = denyGroupRes.body.data.id
 
   const disallowedGroupContestRes = await adminAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User Disallowed Group Contest', isPublic: false }))
-  t.true(disallowedGroupContestRes.body.success)
+  expect(disallowedGroupContestRes.body.success).toBe(true)
   state.disallowedGroupContestId = disallowedGroupContestRes.body.data.contestId
   await adminAgent
     .put(`/api/contests/${state.disallowedGroupContestId}/configs`)
@@ -176,484 +176,484 @@ test.before('Setup: admin creates test contests and user logs in', async (t) => 
       username: user.uid,
       password: await encryptData(user.pwd),
     })
-  t.is(userLogin.status, 200)
-  t.true(userLogin.body.success)
+  expect(userLogin.status).toBe(200)
+  expect(userLogin.body.success).toBe(true)
 })
 
 // ─── Cannot create contest as normal user ─────────────────────────────────────
 
-test.serial('User cannot create a contest (forbidden)', async (t) => {
+it('user cannot create a contest (forbidden)', async () => {
   const res = await userAgent
     .post('/api/contests')
     .send(makeContest({ title: 'User Created Contest' }))
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
 // ─── GET /api/contests/:contestId/participation ──────────────────────────────
 
-test.serial('Participation status: NotApplied before joining', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('participation status: NotApplied before joining', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.publicContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.NotApplied)
-  t.true(res.body.data.canParticipate)
-  t.false(res.body.data.isJury)
-  t.false(res.body.data.isIpBlocked)
-  t.true(res.body.data.hasStarted)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.NotApplied)
+  expect(res.body.data.canParticipate).toBe(true)
+  expect(res.body.data.isJury).toBe(false)
+  expect(res.body.data.isIpBlocked).toBe(false)
+  expect(res.body.data.hasStarted).toBe(true)
 })
 
-test.serial('Participation status: future contest reports hasStarted=false', async (t) => {
-  if (!state.futureContestId) { return t.fail('No futureContestId') }
+it('participation status: future contest reports hasStarted=false', async () => {
+  if (!state.futureContestId) { return expect.fail('No futureContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.futureContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.NotApplied)
-  t.true(res.body.data.canParticipate)
-  t.false(res.body.data.hasStarted)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.NotApplied)
+  expect(res.body.data.canParticipate).toBe(true)
+  expect(res.body.data.hasStarted).toBe(false)
 })
 
 // ─── POST /api/contests/:contestId/participation ─────────────────────────────
 
-test.serial('Participate in public contest: succeeds', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('participate in public contest: succeeds', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.publicContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Participate in public contest: already participated returns error', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('participate in public contest: already participated returns error', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.publicContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Participate in future contest before start: succeeds', async (t) => {
-  if (!state.futureContestId) { return t.fail('No futureContestId') }
+it('participate in future contest before start: succeeds', async () => {
+  if (!state.futureContestId) { return expect.fail('No futureContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.futureContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Future contest detail remains inaccessible before start', async (t) => {
-  if (!state.futureContestId) { return t.fail('No futureContestId') }
+it('future contest detail remains inaccessible before start', async () => {
+  if (!state.futureContestId) { return expect.fail('No futureContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.futureContestId}`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Future contest ranklist remains inaccessible before start', async (t) => {
-  if (!state.futureContestId) { return t.fail('No futureContestId') }
+it('future contest ranklist remains inaccessible before start', async () => {
+  if (!state.futureContestId) { return expect.fail('No futureContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.futureContestId}/ranklist`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Future contest discussions remain inaccessible before start', async (t) => {
-  if (!state.futureContestId) { return t.fail('No futureContestId') }
+it('future contest discussions remain inaccessible before start', async () => {
+  if (!state.futureContestId) { return expect.fail('No futureContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.futureContestId}/discussions`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Participate in ended contest after finish: succeeds', async (t) => {
-  if (!state.endedContestId) { return t.fail('No endedContestId') }
+it('participate in ended contest after finish: succeeds', async () => {
+  if (!state.endedContestId) { return expect.fail('No endedContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.endedContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Ended contest detail is accessible after joining', async (t) => {
-  if (!state.endedContestId) { return t.fail('No endedContestId') }
+it('ended contest detail is accessible after joining', async () => {
+  if (!state.endedContestId) { return expect.fail('No endedContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.endedContestId}`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.contestId, state.endedContestId)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.contestId).toBe(state.endedContestId)
 })
 
-test.serial('Ended contest ranklist is accessible after joining', async (t) => {
-  if (!state.endedContestId) { return t.fail('No endedContestId') }
+it('ended contest ranklist is accessible after joining', async () => {
+  if (!state.endedContestId) { return expect.fail('No endedContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.endedContestId}/ranklist`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
 // ─── GET /api/contests/:contestId after participation ────────────────────────
 
-test.serial('Get public contest detail after participation: accessible', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('get public contest detail after participation: accessible', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.publicContestId}`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.contestId, state.publicContestId)
-  t.false(res.body.data.isJury)
-  t.true(Array.isArray(res.body.data.problems))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.contestId).toBe(state.publicContestId)
+  expect(res.body.data.isJury).toBe(false)
+  expect(Array.isArray(res.body.data.problems)).toBe(true)
 })
 
-test.serial('Get contest detail without participation: access denied', async (t) => {
-  if (!state.passwordContestId) { return t.fail('No passwordContestId') }
+it('get contest detail without participation: access denied', async () => {
+  if (!state.passwordContestId) { return expect.fail('No passwordContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.passwordContestId}`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
 // ─── POST /api/contests/:contestId/participation (password contest) ──────────
 
-test.serial('Participation status: password contest shows canParticipateByPassword', async (t) => {
-  if (!state.passwordContestId) { return t.fail('No passwordContestId') }
+it('participation status: password contest shows canParticipateByPassword', async () => {
+  if (!state.passwordContestId) { return expect.fail('No passwordContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.passwordContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.NotApplied)
-  t.false(res.body.data.canParticipate)
-  t.true(res.body.data.canParticipateByPassword)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.NotApplied)
+  expect(res.body.data.canParticipate).toBe(false)
+  expect(res.body.data.canParticipateByPassword).toBe(true)
 })
 
-test.serial('Participate with wrong password: forbidden', async (t) => {
-  if (!state.passwordContestId) { return t.fail('No passwordContestId') }
+it('participate with wrong password: forbidden', async () => {
+  if (!state.passwordContestId) { return expect.fail('No passwordContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.passwordContestId}/participation`)
     .send({ password: 'wrongpassword' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test.serial('Participate with correct password: succeeds', async (t) => {
-  if (!state.passwordContestId) { return t.fail('No passwordContestId') }
+it('participate with correct password: succeeds', async () => {
+  if (!state.passwordContestId) { return expect.fail('No passwordContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.passwordContestId}/participation`)
     .send({ password: 'secret123' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
 // ─── Allow-listed private contest (no password) ──────────────────────────────
 
-test.serial('Participation status: allow-listed user can participate without password', async (t) => {
-  if (!state.allowedUserContestId) { return t.fail('No allowedUserContestId') }
+it('participation status: allow-listed user can participate without password', async () => {
+  if (!state.allowedUserContestId) { return expect.fail('No allowedUserContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.allowedUserContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.NotApplied)
-  t.true(res.body.data.canParticipate)
-  t.false(res.body.data.canParticipateByPassword)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.NotApplied)
+  expect(res.body.data.canParticipate).toBe(true)
+  expect(res.body.data.canParticipateByPassword).toBe(false)
 })
 
-test.serial('Participate in allow-listed private contest without password: succeeds', async (t) => {
-  if (!state.allowedUserContestId) { return t.fail('No allowedUserContestId') }
+it('participate in allow-listed private contest without password: succeeds', async () => {
+  if (!state.allowedUserContestId) { return expect.fail('No allowedUserContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.allowedUserContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
 // ─── Group-restricted private contests (no password) ─────────────────────────
 
-test.serial('Participation status: group member can participate without password', async (t) => {
-  if (!state.allowedGroupContestId) { return t.fail('No allowedGroupContestId') }
+it('participation status: group member can participate without password', async () => {
+  if (!state.allowedGroupContestId) { return expect.fail('No allowedGroupContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.allowedGroupContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.NotApplied)
-  t.true(res.body.data.canParticipate)
-  t.false(res.body.data.canParticipateByPassword)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.NotApplied)
+  expect(res.body.data.canParticipate).toBe(true)
+  expect(res.body.data.canParticipateByPassword).toBe(false)
 })
 
-test.serial('Participate in group-restricted contest as a member without password: succeeds', async (t) => {
-  if (!state.allowedGroupContestId) { return t.fail('No allowedGroupContestId') }
+it('participate in group-restricted contest as a member without password: succeeds', async () => {
+  if (!state.allowedGroupContestId) { return expect.fail('No allowedGroupContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.allowedGroupContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Participation status: non-member cannot participate in group-restricted contest', async (t) => {
-  if (!state.disallowedGroupContestId) { return t.fail('No disallowedGroupContestId') }
+it('participation status: non-member cannot participate in group-restricted contest', async () => {
+  if (!state.disallowedGroupContestId) { return expect.fail('No disallowedGroupContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.disallowedGroupContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.NotApplied)
-  t.false(res.body.data.canParticipate)
-  t.false(res.body.data.canParticipateByPassword)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.NotApplied)
+  expect(res.body.data.canParticipate).toBe(false)
+  expect(res.body.data.canParticipateByPassword).toBe(false)
 })
 
-test.serial('Participate in group-restricted contest without membership: forbidden', async (t) => {
-  if (!state.disallowedGroupContestId) { return t.fail('No disallowedGroupContestId') }
+it('participate in group-restricted contest without membership: forbidden', async () => {
+  if (!state.disallowedGroupContestId) { return expect.fail('No disallowedGroupContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.disallowedGroupContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
 // ─── IP whitelist blocking ────────────────────────────────────────────────────
 
-test.serial('Participation status: IP-blocked contest shows isIpBlocked=true', async (t) => {
-  if (!state.ipBlockedContestId) { return t.fail('No ipBlockedContestId') }
+it('participation status: IP-blocked contest shows isIpBlocked=true', async () => {
+  if (!state.ipBlockedContestId) { return expect.fail('No ipBlockedContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.ipBlockedContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.isIpBlocked)
-  t.false(res.body.data.canParticipate)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.isIpBlocked).toBe(true)
+  expect(res.body.data.canParticipate).toBe(false)
 })
 
-test.serial('Participate in IP-blocked contest: returns 403', async (t) => {
-  if (!state.ipBlockedContestId) { return t.fail('No ipBlockedContestId') }
+it('participate in IP-blocked contest: returns 403', async () => {
+  if (!state.ipBlockedContestId) { return expect.fail('No ipBlockedContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.ipBlockedContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
 // ─── Config endpoint: non-jury cannot access ─────────────────────────────────
 
-test.serial('Get contest config as non-jury returns 404', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('get contest config as non-jury returns 404', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.publicContestId}/configs`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Update contest config as non-jury returns 404', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('update contest config as non-jury returns 404', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent
     .put(`/api/contests/${state.publicContestId}/configs`)
     .send({ title: 'Hacked Title' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('List participants as non-jury returns 404', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('list participants as non-jury returns 404', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.publicContestId}/participants`)
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Update participant status as non-jury returns 404', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('update participant status as non-jury returns 404', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent
     .put(`/api/contests/${state.publicContestId}/participants/${user.uid}`)
     .send({ status: ParticipationStatus.Suspended })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
 // ─── Participation status: Approved after joining ────────────────────────────
 
-test.serial('Participation status: Approved after joining public contest', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('participation status: Approved after joining public contest', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.publicContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.Approved)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.Approved)
 })
 
-test.serial('Suspended user cannot access contest detail or ranklist', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('suspended user cannot access contest detail or ranklist', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const suspendRes = await adminAgent
     .put(`/api/contests/${state.publicContestId}/participants/${user.uid}`)
     .send({ status: ParticipationStatus.Suspended })
-  t.true(suspendRes.body.success)
+  expect(suspendRes.body.success).toBe(true)
 
   const detailRes = await userAgent.get(`/api/contests/${state.publicContestId}`)
-  t.false(detailRes.body.success)
-  t.is(detailRes.body.code, 404)
+  expect(detailRes.body.success).toBe(false)
+  expect(detailRes.body.code).toBe(404)
 
   const ranklistRes = await userAgent.get(`/api/contests/${state.publicContestId}/ranklist`)
-  t.false(ranklistRes.body.success)
-  t.is(ranklistRes.body.code, 404)
+  expect(ranklistRes.body.success).toBe(false)
+  expect(ranklistRes.body.code).toBe(404)
 })
 
-test.serial('Restored user can access contest detail again', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('restored user can access contest detail again', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const restoreRes = await adminAgent
     .put(`/api/contests/${state.publicContestId}/participants/${user.uid}`)
     .send({ status: ParticipationStatus.Approved })
-  t.true(restoreRes.body.success)
+  expect(restoreRes.body.success).toBe(true)
 
   const detailRes = await userAgent.get(`/api/contests/${state.publicContestId}`)
-  t.true(detailRes.body.success)
-  t.is(detailRes.body.data.contestId, state.publicContestId)
+  expect(detailRes.body.success).toBe(true)
+  expect(detailRes.body.data.contestId).toBe(state.publicContestId)
 })
 
 // ─── Early exit functionality ─────────────────────────────────────────────────────
 
-test.serial('Participate in early exit contest: succeeds', async (t) => {
-  if (!state.earlyExitContestId) { return t.fail('No earlyExitContestId') }
+it('participate in early exit contest: succeeds', async () => {
+  if (!state.earlyExitContestId) { return expect.fail('No earlyExitContestId') }
 
   const res = await userAgent
     .post(`/api/contests/${state.earlyExitContestId}/participation`)
     .send({})
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Early exit: succeeds when contest allows and user is Approved', async (t) => {
-  if (!state.earlyExitContestId) { return t.fail('No earlyExitContestId') }
+it('early exit: succeeds when contest allows and user is Approved', async () => {
+  if (!state.earlyExitContestId) { return expect.fail('No earlyExitContestId') }
 
   const res = await userAgent
     .put(`/api/contests/${state.earlyExitContestId}/participation/early-exit`)
     .send({})
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Early exit: participation status becomes EarlyExit after early exit', async (t) => {
-  if (!state.earlyExitContestId) { return t.fail('No earlyExitContestId') }
+it('early exit: participation status becomes EarlyExit after early exit', async () => {
+  if (!state.earlyExitContestId) { return expect.fail('No earlyExitContestId') }
 
   const res = await userAgent.get(`/api/contests/${state.earlyExitContestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.participation, ParticipationStatus.EarlyExit)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.participation).toBe(ParticipationStatus.EarlyExit)
 })
 
-test.serial('Early exit: user cannot access contest during contest after early exit', async (t) => {
-  if (!state.earlyExitContestId) { return t.fail('No earlyExitContestId') }
+it('early exit: user cannot access contest during contest after early exit', async () => {
+  if (!state.earlyExitContestId) { return expect.fail('No earlyExitContestId') }
 
   const detailRes = await userAgent.get(`/api/contests/${state.earlyExitContestId}`)
-  t.false(detailRes.body.success)
-  t.is(detailRes.body.code, 404)
+  expect(detailRes.body.success).toBe(false)
+  expect(detailRes.body.code).toBe(404)
 
   const ranklistRes = await userAgent.get(`/api/contests/${state.earlyExitContestId}/ranklist`)
-  t.false(ranklistRes.body.success)
-  t.is(ranklistRes.body.code, 404)
+  expect(ranklistRes.body.success).toBe(false)
+  expect(ranklistRes.body.code).toBe(404)
 })
 
-test.serial('Early exit: cannot early exit again when status is already EarlyExit', async (t) => {
-  if (!state.earlyExitContestId) { return t.fail('No earlyExitContestId') }
+it('early exit: cannot early exit again when status is already EarlyExit', async () => {
+  if (!state.earlyExitContestId) { return expect.fail('No earlyExitContestId') }
 
   const res = await userAgent
     .put(`/api/contests/${state.earlyExitContestId}/participation/early-exit`)
     .send({})
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Early exit: cannot early exit in contest that does not allow it', async (t) => {
-  if (!state.publicContestId) { return t.fail('No publicContestId') }
+it('early exit: cannot early exit in contest that does not allow it', async () => {
+  if (!state.publicContestId) { return expect.fail('No publicContestId') }
 
   const res = await userAgent
     .put(`/api/contests/${state.publicContestId}/participation/early-exit`)
     .send({})
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test.serial('Early exit: cannot early exit in ended contest', async (t) => {
-  if (!state.endedContestWithEarlyExitId) { return t.fail('No endedContestWithEarlyExitId') }
+it('early exit: cannot early exit in ended contest', async () => {
+  if (!state.endedContestWithEarlyExitId) { return expect.fail('No endedContestWithEarlyExitId') }
 
   // Participate in ended contest first
   const participateRes = await userAgent
     .post(`/api/contests/${state.endedContestWithEarlyExitId}/participation`)
     .send({})
-  t.true(participateRes.body.success)
+  expect(participateRes.body.success).toBe(true)
 
   // Try to early exit in ended contest
   const res = await userAgent
     .put(`/api/contests/${state.endedContestWithEarlyExitId}/participation/early-exit`)
     .send({})
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
   // Returns 403 because contest has ended
-  t.is(res.body.code, 403)
+  expect(res.body.code).toBe(403)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

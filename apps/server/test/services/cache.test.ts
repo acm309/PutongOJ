@@ -1,5 +1,5 @@
 import { cacheService } from '@putong-oj/infra'
-import test from 'ava'
+import { afterEach, beforeEach, expect, it } from 'vitest'
 import redis from '../../src/config/redis.ts'
 
 const KEY_PREFIX = 'cache_test'
@@ -13,56 +13,56 @@ async function cleanupByPrefix (): Promise<void> {
   }
 }
 
-test.beforeEach(async () => {
+beforeEach(async () => {
   await cleanupByPrefix()
 })
 
-test.afterEach.always(async () => {
+afterEach(async () => {
   await cleanupByPrefix()
 })
 
 // ─── get ───────────────────────────────────────────────────────────────────
 
-test.serial('get (miss)', async (t) => {
+it('get (miss)', async () => {
   const key = `${KEY_PREFIX}:get:miss`
   const result = await cacheService.get<string>(key)
-  t.is(result, null)
+  expect(result).toBe(null)
 })
 
-test.serial('get (redis hit)', async (t) => {
+it('get (redis hit)', async () => {
   const key = `${KEY_PREFIX}:get:redis_hit`
   const expected = { data: 'from-redis' }
   await redis.set(key, JSON.stringify(expected), 'EX', 60)
   const result = await cacheService.get<typeof expected>(key)
-  t.deepEqual(result, expected)
+  expect(result).toEqual(expected)
 })
 
-test.serial('get (invalid JSON in redis)', async (t) => {
+it('get (invalid JSON in redis)', async () => {
   const key = `${KEY_PREFIX}:get:bad_json`
   await redis.set(key, '{ not json }{', 'EX', 60)
   const result = await cacheService.get<unknown>(key)
-  t.is(result, null)
+  expect(result).toBe(null)
 })
 
 // ─── remove ────────────────────────────────────────────────────────────────
 
-test.serial('remove', async (t) => {
+it('remove', async () => {
   const key = `${KEY_PREFIX}:remove`
 
   await cacheService.getOrCreate(key, async () => ({ x: 1 }))
   await cacheService.remove(key)
 
   const redisVal = await redis.get(key)
-  t.is(redisVal, null)
+  expect(redisVal).toBe(null)
 
   await redis.set(key, JSON.stringify({ x: 2 }), 'EX', 60)
   const afterGet = await cacheService.get<{ x: number }>(key)
-  t.deepEqual(afterGet, { x: 2 })
+  expect(afterGet).toEqual({ x: 2 })
 })
 
 // ─── getOrCreate ───────────────────────────────────────────────────────────
 
-test.serial('getOrCreate (factory called on miss)', async (t) => {
+it('getOrCreate (factory called on miss)', async () => {
   const key = `${KEY_PREFIX}:getorcreate:factory`
 
   let callCount = 0
@@ -72,16 +72,16 @@ test.serial('getOrCreate (factory called on miss)', async (t) => {
   }
 
   const result = await cacheService.getOrCreate(key, factory)
-  t.deepEqual(result, { value: 'created' })
-  t.is(callCount, 1)
+  expect(result).toEqual({ value: 'created' })
+  expect(callCount).toBe(1)
 
   // The second call should read the value back from Redis.
   const result2 = await cacheService.getOrCreate(key, factory)
-  t.deepEqual(result2, { value: 'created' })
-  t.is(callCount, 1) // still 1
+  expect(result2).toEqual({ value: 'created' })
+  expect(callCount).toBe(1) // still 1
 })
 
-test.serial('getOrCreate (redis hit)', async (t) => {
+it('getOrCreate (redis hit)', async () => {
   const key = `${KEY_PREFIX}:getorcreate:redis_hit`
   const expected = { msg: 'already-in-redis' }
   await redis.set(key, JSON.stringify(expected), 'EX', 60)
@@ -92,11 +92,11 @@ test.serial('getOrCreate (redis hit)', async (t) => {
     return { msg: 'should-not-be-reached' }
   })
 
-  t.deepEqual(result, expected)
-  t.is(callCount, 0)
+  expect(result).toEqual(expected)
+  expect(callCount).toBe(0)
 })
 
-test.serial('getOrCreate (custom ttlSeconds)', async (t) => {
+it('getOrCreate (custom ttlSeconds)', async () => {
   const key = `${KEY_PREFIX}:getorcreate:custom_ttl`
   const customTtlSeconds = 120
 
@@ -105,13 +105,13 @@ test.serial('getOrCreate (custom ttlSeconds)', async (t) => {
     async () => ({ ttl: 'custom' }),
     { ttlSeconds: customTtlSeconds },
   )
-  t.deepEqual(result, { ttl: 'custom' })
+  expect(result).toEqual({ ttl: 'custom' })
 
   const ttl = await redis.ttl(key)
-  t.true(ttl > 0 && ttl <= customTtlSeconds)
+  expect(ttl > 0 && ttl <= customTtlSeconds).toBe(true)
 })
 
-test.serial('getOrCreate (concurrent calls should only run one factory)', async (t) => {
+it('getOrCreate (concurrent calls should only run one factory)', async () => {
   const key = `${KEY_PREFIX}:getorcreate:concurrent`
 
   let callCount = 0
@@ -127,11 +127,11 @@ test.serial('getOrCreate (concurrent calls should only run one factory)', async 
     cacheService.getOrCreate(key, factory),
   ])
 
-  t.deepEqual(result1, { from: 'factory-once' })
-  t.deepEqual(result2, { from: 'factory-once' })
-  t.deepEqual(result3, { from: 'factory-once' })
-  t.is(callCount, 1)
+  expect(result1).toEqual({ from: 'factory-once' })
+  expect(result2).toEqual({ from: 'factory-once' })
+  expect(result3).toEqual({ from: 'factory-once' })
+  expect(callCount).toBe(1)
 
   const lockValue = await redis.get(`lock:cache_update:${key}`)
-  t.is(lockValue, null)
+  expect(lockValue).toBe(null)
 })

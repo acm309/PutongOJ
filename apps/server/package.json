@@ -5,13 +5,9 @@
   "main": "app.ts",
   "scripts": {
     "build": "tsc && cp -r src/scripts dist/scripts",
-    "coverage": "c8 report --reporter=text-lcov > coverage.lcov",
     "dev": "cross-env NODE_ENV=development node --watch src/app.ts",
-    "posttest": "cross-env NODE_ENV=test node test/posttest.ts",
-    "pretest": "cross-env NODE_ENV=test node test/pretest.ts",
-    "report": "c8 report --reporter=html",
     "start": "cross-env NODE_ENV=production node dist/app.js",
-    "test": "cross-env NODE_ENV=test c8 ava",
+    "test": "cross-env NODE_ENV=test vitest run --coverage",
     "typecheck": "tsc --noEmit --skipLibCheck -p tsconfig.test.json"
   },
   "dependencies": {
@@ -55,35 +51,10 @@
     "@types/superagent": "catalog:",
     "@types/supertest": "catalog:",
     "@types/ws": "catalog:",
-    "ava": "catalog:",
-    "c8": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "supertest": "catalog:",
-    "typescript": "catalog:"
-  },
-  "ava": {
-    "concurrency": 1,
-    "environmentVariables": {
-      "NODE_ENV": "test"
-    },
-    "extensions": [
-      "ts",
-      "js"
-    ],
-    "files": [
-      "test/**/*.test.{js,ts}"
-    ],
-    "require": [
-      "./test/_force-exit.mjs"
-    ],
-    "serial": true,
-    "timeout": "30s"
-  },
-  "c8": {
-    "include": [
-      "src/**/*.ts"
-    ],
-    "exclude": [
-      "**/*.d.ts"
-    ]
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   }
 }

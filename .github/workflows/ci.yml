@@ -88,15 +88,11 @@ jobs:
       - name: Run server tests
         run: pnpm exec turbo run test --filter=@putong-oj/server
 
-      - name: Generate server coverage
-        if: github.ref == 'refs/heads/main'
-        run: pnpm --filter @putong-oj/server coverage
-
       - name: Upload server coverage to Codecov
         if: github.ref == 'refs/heads/main'
         uses: codecov/codecov-action@v7
         with:
-          files: apps/server/coverage.lcov
+          files: apps/server/coverage/lcov.info
           flags: server
           name: server
           fail_ci_if_error: true
@@ -168,15 +164,11 @@ jobs:
       - name: Run judger integration tests
         run: pnpm exec turbo run test --filter=@putong-oj/judger
 
-      - name: Generate judger coverage
-        if: github.ref == 'refs/heads/main'
-        run: pnpm --filter @putong-oj/judger coverage
-
       - name: Upload judger coverage to Codecov
         if: github.ref == 'refs/heads/main'
         uses: codecov/codecov-action@v7
         with:
-          files: apps/judger/coverage.lcov
+          files: apps/judger/coverage/lcov.info
           flags: judger
           name: judger
           fail_ci_if_error: true
