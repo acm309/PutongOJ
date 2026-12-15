@@ -17,7 +17,7 @@
       "dependsOn": [ "^build" ],
       "env": [ "PTOJ_*" ],
       "inputs": [ "$TURBO_DEFAULT$", "$TURBO_ROOT$/.env", "$TURBO_ROOT$/.env.*" ],
-      "outputs": [ "coverage/**", "coverage.lcov" ]
+      "outputs": [ "coverage/**" ]
     },
     "typecheck": {
       "dependsOn": [ "^build", "@putong-oj/db#build", "@putong-oj/infra#build" ],

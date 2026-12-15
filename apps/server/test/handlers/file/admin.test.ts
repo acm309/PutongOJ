@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { Files, User } from '@putong-oj/db'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -22,7 +22,7 @@ let adminStorageKey: string | null = null
 
 // ─── Setup ─────────────────────────────────────────────────────────────────
 
-test.before('Login as admin', async (t) => {
+beforeAll(async () => {
   const res = await requestAdmin
     .post('/api/account/login')
     .send({
@@ -30,13 +30,13 @@ test.before('Login as admin', async (t) => {
       password: await encryptData(deploy.adminInitPwd),
     })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.before('Set storage quota and login as primary user', async (t) => {
+beforeAll(async () => {
   const user = await User.findOne({ uid: 'primaryuser' })
-  t.truthy(user)
+  expect(user).toBeTruthy()
   user!.storageQuota = 2 * 1024 * 1024
   await user!.save()
 
@@ -47,171 +47,171 @@ test.before('Set storage quota and login as primary user', async (t) => {
       password: await encryptData(userSeeds.primaryuser.pwd!),
     })
 
-  t.is(login.status, 200)
-  t.true(login.body.success)
+  expect(login.status).toBe(200)
+  expect(login.body.success).toBe(true)
 })
 
-test.serial('Setup: upload a file as primary user', async (t) => {
+it('setup: upload a file as primary user', async () => {
   const res = await requestUser
     .post('/api/upload')
     .attach('image', filepath)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   userStorageKey = res.body.data.storageKey
-  t.truthy(userStorageKey)
+  expect(userStorageKey).toBeTruthy()
 })
 
-test.serial('Setup: upload a file as admin', async (t) => {
+it('setup: upload a file as admin', async () => {
   const res = await requestAdmin
     .post('/api/upload')
     .attach('image', filepath)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   adminStorageKey = res.body.data.storageKey
-  t.truthy(adminStorageKey)
+  expect(adminStorageKey).toBeTruthy()
 })
 
 // ─── Access control ────────────────────────────────────────────────────────
 
-test('Unauthenticated user cannot list admin files', async (t) => {
+it('unauthenticated user cannot list admin files', async () => {
   const requestAnon = supertest(server)
   const res = await requestAnon.get('/api/admin/files')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test('Non-admin user cannot list admin files', async (t) => {
+it('non-admin user cannot list admin files', async () => {
   const res = await requestUser.get('/api/admin/files')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
 // ─── findFiles (admin) ─────────────────────────────────────────────────────
 
-test.serial('Admin can list all files', async (t) => {
+it('admin can list all files', async () => {
   const res = await requestAdmin.get('/api/admin/files')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(res.body.data)
-  t.true(Array.isArray(res.body.data.docs))
-  t.true(res.body.data.docs.length > 0)
-  t.is(typeof res.body.data.total, 'number')
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data).toBeTruthy()
+  expect(Array.isArray(res.body.data.docs)).toBe(true)
+  expect(res.body.data.docs.length > 0).toBe(true)
+  expect(typeof res.body.data.total).toBe('number')
 })
 
-test.serial('Admin file listing includes files from all users', async (t) => {
+it('admin file listing includes files from all users', async () => {
   const res = await requestAdmin.get('/api/admin/files')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const storageKeys = res.body.data.docs.map((f: any) => f.storageKey)
-  t.true(storageKeys.includes(userStorageKey))
-  t.true(storageKeys.includes(adminStorageKey))
+  expect(storageKeys.includes(userStorageKey)).toBe(true)
+  expect(storageKeys.includes(adminStorageKey)).toBe(true)
 })
 
-test.serial('Admin can filter files by uploader', async (t) => {
+it('admin can filter files by uploader', async () => {
   const res = await requestAdmin.get('/api/admin/files?uploader=primaryuser')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data.docs))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data.docs)).toBe(true)
 
   const storageKeys = res.body.data.docs.map((f: any) => f.storageKey)
-  t.true(storageKeys.includes(userStorageKey))
+  expect(storageKeys.includes(userStorageKey)).toBe(true)
   // Admin's file should not appear in primaryuser's listing
-  t.false(storageKeys.includes(adminStorageKey))
+  expect(storageKeys.includes(adminStorageKey)).toBe(false)
 })
 
-test.serial('Admin file filter returns uploader uid in each document', async (t) => {
+it('admin file filter returns uploader uid in each document', async () => {
   const res = await requestAdmin.get('/api/admin/files?uploader=primaryuser')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.docs.length > 0)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs.length > 0).toBe(true)
 
   for (const doc of res.body.data.docs) {
-    t.is(doc.owner, 'primaryuser')
+    expect(doc.owner).toBe('primaryuser')
   }
 })
 
-test.serial('Admin file filter by non-existent uploader returns 404', async (t) => {
+it('admin file filter by non-existent uploader returns 404', async () => {
   const res = await requestAdmin.get('/api/admin/files?uploader=____no_such_user____')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Admin file listing supports pagination', async (t) => {
+it('admin file listing supports pagination', async () => {
   const res = await requestAdmin.get('/api/admin/files?pageSize=1')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.docs.length, 1)
-  t.is(res.body.data.limit, 1)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs.length).toBe(1)
+  expect(res.body.data.limit).toBe(1)
 })
 
-test.serial('Admin file listing fails with invalid query parameters', async (t) => {
+it('admin file listing fails with invalid query parameters', async () => {
   const res = await requestAdmin.get('/api/admin/files?page=invalid')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
 // ─── removeFile (admin) ────────────────────────────────────────────────────
 
-test.serial('Admin delete fails for non-existent storage key', async (t) => {
+it('admin delete fails for non-existent storage key', async () => {
   const res = await requestAdmin
     .delete('/api/admin/files/____nonexistent____')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Admin can delete a file uploaded by another user', async (t) => {
-  t.truthy(userStorageKey)
+it('admin can delete a file uploaded by another user', async () => {
+  expect(userStorageKey).toBeTruthy()
 
   const res = await requestAdmin
     .delete(`/api/admin/files/${userStorageKey}`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const record = await Files.findOne({ storageKey: userStorageKey }).lean()
-  t.truthy(record!.deletedAt)
+  expect(record!.deletedAt).toBeTruthy()
 })
 
-test.serial('Admin cannot delete an already-deleted file', async (t) => {
-  t.truthy(userStorageKey)
+it('admin cannot delete an already-deleted file', async () => {
+  expect(userStorageKey).toBeTruthy()
 
   const res = await requestAdmin
     .delete(`/api/admin/files/${userStorageKey}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Deleted file no longer appears in admin listing', async (t) => {
+it('deleted file no longer appears in admin listing', async () => {
   const res = await requestAdmin.get('/api/admin/files')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const found = res.body.data.docs.find((f: any) => f.storageKey === userStorageKey)
-  t.falsy(found)
+  expect(found).toBeFalsy()
 })
 
 // ─── Teardown ──────────────────────────────────────────────────────────────
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

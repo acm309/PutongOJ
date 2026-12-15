@@ -1,6 +1,6 @@
 import { Discussion } from '@putong-oj/db'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 
 const server = app.listen()
@@ -14,107 +14,107 @@ async function getDiscussionIdByTitle (title: string) {
   return discussion._id.toString()
 }
 
-test('List discussions - should show public discussions only', async (t) => {
+it('list discussions - should show public discussions only', async () => {
   const res = await request
     .get('/api/discussions')
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data)
-  t.truthy(Array.isArray(res.body.data.docs))
-  t.truthy(typeof res.body.data.total === 'number')
+  expect(res.status).toBe(200)
+  expect(res.body.data).toBeTruthy()
+  expect(Array.isArray(res.body.data.docs)).toBeTruthy()
+  expect(typeof res.body.data.total === 'number').toBeTruthy()
 
   // Visitors should only see OpenDiscussion and PublicAnnouncement
   const visibleTypes = [ 1, 2 ] // OpenDiscussion, PublicAnnouncement
   for (const doc of res.body.data.docs) {
-    t.true(visibleTypes.includes(doc.type))
-    t.truthy(doc.id)
-    t.truthy(doc.title)
-    t.truthy(doc.author)
-    t.truthy(doc.author.uid)
+    expect(visibleTypes.includes(doc.type)).toBe(true)
+    expect(doc.id).toBeTruthy()
+    expect(doc.title).toBeTruthy()
+    expect(doc.author).toBeTruthy()
+    expect(doc.author.uid).toBeTruthy()
   }
 })
 
-test('List discussions with pagination', async (t) => {
+it('list discussions with pagination', async () => {
   const res = await request
     .get('/api/discussions')
     .query({ page: 1, pageSize: 1 })
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data)
-  t.is(res.body.data.docs.length, 1)
-  t.truthy(res.body.data.page === 1)
+  expect(res.status).toBe(200)
+  expect(res.body.data).toBeTruthy()
+  expect(res.body.data.docs.length).toBe(1)
+  expect(res.body.data.page === 1).toBeTruthy()
 })
 
-test('List discussions with sorting', async (t) => {
+it('list discussions with sorting', async () => {
   const res = await request
     .get('/api/discussions')
     .query({ sortBy: 'createdAt', sort: -1 })
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data)
-  t.truthy(Array.isArray(res.body.data.docs))
+  expect(res.status).toBe(200)
+  expect(res.body.data).toBeTruthy()
+  expect(Array.isArray(res.body.data.docs)).toBeTruthy()
 })
 
-test('Get specific public discussion', async (t) => {
+it('get specific public discussion', async () => {
   const discussionId = await getDiscussionIdByTitle('Welcome to the OJ Discussion Board')
   const res = await request
     .get(`/api/discussions/${discussionId}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.data.id, discussionId)
-  t.truthy(res.body.data.title)
-  t.truthy(res.body.data.author)
-  t.truthy(Array.isArray(res.body.data.comments))
-  t.is(res.body.data.isJury, false)
+  expect(res.status).toBe(200)
+  expect(res.body.data.id).toBe(discussionId)
+  expect(res.body.data.title).toBeTruthy()
+  expect(res.body.data.author).toBeTruthy()
+  expect(Array.isArray(res.body.data.comments)).toBeTruthy()
+  expect(res.body.data.isJury).toBe(false)
 
   // Should have at least one comment (initial content)
-  t.true(res.body.data.comments.length > 0)
-  t.truthy(res.body.data.comments[0].content)
-  t.truthy(res.body.data.comments[0].author)
+  expect(res.body.data.comments.length > 0).toBe(true)
+  expect(res.body.data.comments[0].content).toBeTruthy()
+  expect(res.body.data.comments[0].author).toBeTruthy()
 })
 
-test('Get public announcement discussion', async (t) => {
+it('get public announcement discussion', async () => {
   const discussionId = await getDiscussionIdByTitle('Important System Update')
   const res = await request
     .get(`/api/discussions/${discussionId}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.data.id, discussionId)
-  t.truthy(res.body.data.title)
+  expect(res.status).toBe(200)
+  expect(res.body.data.id).toBe(discussionId)
+  expect(res.body.data.title).toBeTruthy()
 })
 
-test('Cannot access private discussion as visitor', async (t) => {
+it('cannot access private discussion as visitor', async () => {
   const discussionId = await getDiscussionIdByTitle('Private Question')
   const res = await request
     .get(`/api/discussions/${discussionId}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
-  t.truthy(res.body.message)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
+  expect(res.body.message).toBeTruthy()
 })
 
-test('Get non-existent discussion', async (t) => {
+it('get non-existent discussion', async () => {
   const res = await request
     .get('/api/discussions/000000000000000000000000')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
-  t.truthy(res.body.message)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
+  expect(res.body.message).toBeTruthy()
 })
 
-test('Invalid discussion ID', async (t) => {
+it('invalid discussion ID', async () => {
   const res = await request
     .get('/api/discussions/invalid')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
-  t.truthy(res.body.message)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
+  expect(res.body.message).toBeTruthy()
 })
 
-test('Cannot create discussion without login', async (t) => {
+it('cannot create discussion without login', async () => {
   const res = await request
     .post('/api/discussions')
     .send({
@@ -123,12 +123,12 @@ test('Cannot create discussion without login', async (t) => {
       content: 'Test content',
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test('Cannot add comment without login', async (t) => {
+it('cannot add comment without login', async () => {
   const discussionId = await getDiscussionIdByTitle('Welcome to the OJ Discussion Board')
   const res = await request
     .post(`/api/discussions/${discussionId}/comments`)
@@ -136,11 +136,11 @@ test('Cannot add comment without login', async (t) => {
       content: 'Test comment',
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

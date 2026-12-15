@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { Buffer } from 'node:buffer'
 import { randomUUID } from 'node:crypto'
 import { NOTIFICATION_CHANNEL, NotificationBroadcastDispatchSchema, NotificationDispatchType, NotificationMessageType } from '@putong-oj/shared'
-import test from 'ava'
+import { afterAll, expect, it } from 'vitest'
 import { WebSocket } from 'ws'
 import app from '../../src/app.ts'
 import redis from '../../src/config/redis.ts'
@@ -40,22 +40,22 @@ function issueToken (userId: string): Promise<string> {
   return notificationService.createNotificationToken(userId, randomUUID())
 }
 
-test.after.always(async () => {
+afterAll(async () => {
   await notificationService.stopNotificationGateway()
   server.close()
 })
 
-test.serial('rejects a stream connection without a valid token', async (t) => {
+it('rejects a stream connection without a valid token', async () => {
   const socket = new WebSocket(streamUrl('not-a-token'))
-  t.is(await closedWith(socket), 1008)
+  expect(await closedWith(socket)).toBe(1008)
 })
 
-test.serial('delivers a user notification to the authenticated user', async (t) => {
+it('delivers a user notification to the authenticated user', async () => {
   const userId = uniqueObjectId()
   const token = await issueToken(userId)
   const socket = new WebSocket(streamUrl(token))
 
-  t.deepEqual(await nextMessage(socket), {
+  expect(await nextMessage(socket)).toEqual({
     type: NotificationMessageType.Connect,
     data: { userId, message: 'Ciallo!' },
   })
@@ -70,14 +70,14 @@ test.serial('delivers a user notification to the authenticated user', async (t) 
     },
   }))
 
-  t.deepEqual(await received, {
+  expect(await received).toEqual({
     type: NotificationMessageType.Notification,
     data: { title: 'Hello', content: 'World', severity: 'info', life: 1000 },
   })
   socket.close()
 })
 
-test.serial('broadcasts a notification to every connection', async (t) => {
+it('broadcasts a notification to every connection', async () => {
   const firstSocket = new WebSocket(streamUrl(await issueToken(uniqueObjectId())))
   const secondSocket = new WebSocket(streamUrl(await issueToken(uniqueObjectId())))
   await Promise.all([ nextMessage(firstSocket), nextMessage(secondSocket) ])
@@ -96,21 +96,21 @@ test.serial('broadcasts a notification to every connection', async (t) => {
     type: NotificationMessageType.Notification,
     data: { title: 'Maintenance', content: 'Soon', severity: 'warn', life: null },
   }
-  t.deepEqual(await firstReceived, expected)
-  t.deepEqual(await secondReceived, expected)
+  expect(await firstReceived).toEqual(expected)
+  expect(await secondReceived).toEqual(expected)
   firstSocket.close()
   secondSocket.close()
 })
 
-test.serial('rejects a malformed notification dispatch', (t) => {
+it('rejects a malformed notification dispatch', () => {
   const result = NotificationBroadcastDispatchSchema.safeParse({
     type: NotificationDispatchType.Broadcast,
     message: { type: NotificationMessageType.Notification, data: { title: 'missing fields' } },
   })
-  t.false(result.success)
+  expect(result.success).toBe(false)
 })
 
-test.serial('consumes a token atomically across concurrent attempts', async (t) => {
+it('consumes a token atomically across concurrent attempts', async () => {
   const connection = { userId: uniqueObjectId(), sessionId: randomUUID() }
   const token = await notificationService.createNotificationToken(connection.userId, connection.sessionId)
   const results = await Promise.all([
@@ -118,37 +118,37 @@ test.serial('consumes a token atomically across concurrent attempts', async (t) 
     notificationService.consumeNotificationToken(token),
   ])
 
-  t.deepEqual(results.filter(result => result !== null), [ connection ])
-  t.is(results.filter(result => result === null).length, 1)
+  expect(results.filter(result => result !== null)).toEqual([ connection ])
+  expect(results.filter(result => result === null).length).toBe(1)
 })
 
-test.serial('closes a stream that sends application data', async (t) => {
+it('closes a stream that sends application data', async () => {
   const socket = new WebSocket(streamUrl(await issueToken(uniqueObjectId())))
   await nextMessage(socket)
 
   socket.send('unexpected')
-  t.is(await closedWith(socket), 1003)
+  expect(await closedWith(socket)).toBe(1003)
 })
 
-test.serial('closes a stream that sends a frame over the payload limit', async (t) => {
+it('closes a stream that sends a frame over the payload limit', async () => {
   const socket = new WebSocket(streamUrl(await issueToken(uniqueObjectId())))
   await nextMessage(socket)
 
   socket.send(Buffer.alloc(4096))
-  t.is(await closedWith(socket), 1009)
+  expect(await closedWith(socket)).toBe(1009)
 })
 
-test.serial('consumes the one-time token after a successful connection', async (t) => {
+it('consumes the one-time token after a successful connection', async () => {
   const token = await issueToken(uniqueObjectId())
   const firstSocket = new WebSocket(streamUrl(token))
   await nextMessage(firstSocket)
 
   const secondSocket = new WebSocket(streamUrl(token))
-  t.is(await closedWith(secondSocket), 1008)
+  expect(await closedWith(secondSocket)).toBe(1008)
   firstSocket.close()
 })
 
-test.serial('closes a stream whose session is no longer valid', async (t) => {
+it('closes a stream whose session is no longer valid', async () => {
   const userId = uniqueObjectId()
   const sessionId = await sessionService.createSession(userId, '127.0.0.1', 'ava')
   const token = await notificationService.createNotificationToken(userId, sessionId)
@@ -158,10 +158,10 @@ test.serial('closes a stream whose session is no longer valid', async (t) => {
   await sessionService.revokeSession(userId, sessionId)
   const closed = closedWith(socket)
   await runNotificationHeartbeat()
-  t.is(await closed, 1000)
+  expect(await closed).toBe(1000)
 })
 
-test.serial('keeps a stream whose session is still valid', async (t) => {
+it('keeps a stream whose session is still valid', async () => {
   const userId = uniqueObjectId()
   const sessionId = await sessionService.createSession(userId, '127.0.0.1', 'ava')
   const token = await notificationService.createNotificationToken(userId, sessionId)
@@ -169,6 +169,6 @@ test.serial('keeps a stream whose session is still valid', async (t) => {
   await nextMessage(socket)
 
   await runNotificationHeartbeat()
-  t.is(socket.readyState, WebSocket.OPEN)
+  expect(socket.readyState).toBe(WebSocket.OPEN)
   socket.close()
 })

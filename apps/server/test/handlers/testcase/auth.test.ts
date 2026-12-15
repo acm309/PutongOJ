@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 
 const server = app.listen()
@@ -9,48 +9,48 @@ const request = supertest.agent(server)
 const testPid = 1000
 const dummyUuid = '00000000-0000-0000-0000-000000000000'
 
-test('List testcases requires login', async (t) => {
+it('list testcases requires login', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test('Create testcase requires login', async (t) => {
+it('create testcase requires login', async () => {
   const res = await request
     .post(`/api/problem/${testPid}/testcases`)
     .send({ in: '1 2\n', out: '3\n' })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test('Export testcases requires login', async (t) => {
+it('export testcases requires login', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases/export`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test('Get testcase content requires login', async (t) => {
+it('get testcase content requires login', async () => {
   const res = await request.get(`/api/problem/${testPid}/testcases/${dummyUuid}.in`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test('Remove testcase requires login', async (t) => {
+it('remove testcase requires login', async () => {
   const res = await request.delete(`/api/problem/${testPid}/testcases/${dummyUuid}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

@@ -1,6 +1,6 @@
 import { UserPrivilege } from '@putong-oj/shared'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -8,40 +8,40 @@ import { deploy } from '../../../src/utils/constants.ts'
 const server = app.listen()
 const request = supertest.agent(server)
 
-test.before(async (t) => {
+beforeAll(async () => {
   const res = await request
     .post('/api/account/login')
     .send({
       username: 'admin',
       password: await encryptData(deploy.adminInitPwd),
     })
-  t.is(res.status, 200)
+  expect(res.status).toBe(200)
 })
 
-test.serial('get session profile', async (t) => {
+it('get session profile', async () => {
   const res = await request
     .get('/api/account/profile')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.uid, 'admin')
-  t.is(res.body.data.privilege, UserPrivilege.Root)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.uid).toBe('admin')
+  expect(res.body.data.privilege).toBe(UserPrivilege.Root)
 })
 
-test('User logout', async (t) => {
+it('user logout', async () => {
   let res = await request.post('/api/account/logout')
 
-  t.is(res.status, 200)
+  expect(res.status).toBe(200)
 
   // after loging out, users can not update his/her info
   res = await request
     .get('/api/account/profile')
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

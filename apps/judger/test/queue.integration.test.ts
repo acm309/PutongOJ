@@ -3,12 +3,13 @@ import { connectMongoose, disconnectMongoose, Problem, Solution, User } from '@p
 import { JudgeStatus, Language } from '@putong-oj/shared'
 import fse from 'fs-extra'
 import { Redis } from 'ioredis'
+import { expect } from 'vitest'
 import { loadJudgerConfig } from '../src/config.ts'
 import { RESULT_QUEUE_NAME, TASK_QUEUE_NAME } from '../src/constants.ts'
 import { Processor } from '../src/queue/processor.ts'
 import { integrationTest, mongodbURL, sandboxEndpoint } from './helpers.ts'
 
-integrationTest('processes a queued submission in order', async (t) => {
+integrationTest('processes a queued submission in order', async () => {
   const taskQueue = TASK_QUEUE_NAME
   const resultQueue = RESULT_QUEUE_NAME
   const dataDir = process.env.PTOJ_DATA_DIR?.trim()
@@ -75,16 +76,16 @@ integrationTest('processes a queued submission in order', async (t) => {
     const running = await redis.blpop(resultQueue, 10)
     const final = await redis.blpop(resultQueue, 30)
 
-    t.truthy(running)
-    t.truthy(final)
-    t.is(running![1], solutionId)
-    t.is(final![1], solutionId)
+    expect(running).toBeTruthy()
+    expect(final).toBeTruthy()
+    expect(running![1]).toBe(solutionId)
+    expect(final![1]).toBe(solutionId)
 
     const solution = await Solution.findOne({ sid }).lean().exec()
-    t.is(solution?.judge, JudgeStatus.Accepted)
-    t.is(solution?.testcases.length, 1)
-    t.is(solution?.testcases[0]?.uuid, testcaseUUID)
-    t.is(solution?.testcases[0]?.judge, JudgeStatus.Accepted)
+    expect(solution?.judge).toBe(JudgeStatus.Accepted)
+    expect(solution?.testcases.length).toBe(1)
+    expect(solution?.testcases[0]?.uuid).toBe(testcaseUUID)
+    expect(solution?.testcases[0]?.judge).toBe(JudgeStatus.Accepted)
   } finally {
     processor.stop()
     await processing

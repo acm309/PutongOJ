@@ -2,58 +2,49 @@ import { JudgerResultSchema, JudgerTaskSchema, JudgerTestcaseSchema,
   JudgeStatus,
   Language,
   problemType } from '@putong-oj/shared'
-import test from 'ava'
+import { expect, it } from 'vitest'
 
-test('parses local, prepared and memory testcase files', (t) => {
-  t.deepEqual(
-    JudgerTestcaseSchema.parse({
-      uuid: 'local',
-      input: { src: 'input' },
-      output: { src: 'output' },
-    }),
-    {
-      uuid: 'local',
-      input: { src: 'input' },
-      output: { src: 'output' },
-    },
-  )
-  t.deepEqual(
-    JudgerTestcaseSchema.parse({
-      uuid: 'prepared',
-      input: { fileId: 'input' },
-      output: { fileId: 'output' },
-    }),
-    {
-      uuid: 'prepared',
-      input: { fileId: 'input' },
-      output: { fileId: 'output' },
-    },
-  )
-  t.deepEqual(
-    JudgerTestcaseSchema.parse({
-      uuid: 'memory',
-      input: { content: 'input' },
-      output: { content: 'output' },
-    }),
-    {
-      uuid: 'memory',
-      input: { content: 'input' },
-      output: { content: 'output' },
-    },
-  )
+it('parses local, prepared and memory testcase files', () => {
+  expect(JudgerTestcaseSchema.parse({
+    uuid: 'local',
+    input: { src: 'input' },
+    output: { src: 'output' },
+  })).toEqual({
+    uuid: 'local',
+    input: { src: 'input' },
+    output: { src: 'output' },
+  })
+  expect(JudgerTestcaseSchema.parse({
+    uuid: 'prepared',
+    input: { fileId: 'input' },
+    output: { fileId: 'output' },
+  })).toEqual({
+    uuid: 'prepared',
+    input: { fileId: 'input' },
+    output: { fileId: 'output' },
+  })
+  expect(JudgerTestcaseSchema.parse({
+    uuid: 'memory',
+    input: { content: 'input' },
+    output: { content: 'output' },
+  })).toEqual({
+    uuid: 'memory',
+    input: { content: 'input' },
+    output: { content: 'output' },
+  })
 })
 
-test('rejects invalid testcase files', (t) => {
-  t.throws(() => {
+it('rejects invalid testcase files', () => {
+  expect(() => {
     JudgerTestcaseSchema.parse({
       uuid: 'invalid',
       input: { invalid: 'input' },
       output: { invalid: 'output' },
     })
-  })
+  }).toThrow()
 })
 
-test('applies Python-compatible task defaults', (t) => {
+it('applies Python-compatible task defaults', () => {
   const submission = JudgerTaskSchema.parse({
     sid: 1,
     timeLimit: 1000,
@@ -63,12 +54,12 @@ test('applies Python-compatible task defaults', (t) => {
     code: 'print("Hello")',
   })
 
-  t.is(submission.type, problemType.Traditional)
-  t.is(submission.additionCode, '')
+  expect(submission.type).toBe(problemType.Traditional)
+  expect(submission.additionCode).toBe('')
 })
 
-test('applies Python-compatible result defaults', (t) => {
-  t.deepEqual(JudgerResultSchema.parse({ sid: 1 }), {
+it('applies Python-compatible result defaults', () => {
+  expect(JudgerResultSchema.parse({ sid: 1 })).toEqual({
     sid: 1,
     time: 0,
     memory: 0,

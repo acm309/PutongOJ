@@ -3,8 +3,8 @@ import { Buffer } from 'node:buffer'
 import { Contest, Course, CourseMember, Problem, Solution, User } from '@putong-oj/db'
 import { JudgeStatus } from '@putong-oj/shared'
 import { configure, TextWriter, Uint8ArrayReader, ZipReader } from '@zip.js/zip.js'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -47,21 +47,21 @@ const state = {
   createdAt: new Date('2026-01-02T03:04:05.000Z'),
 }
 
-test.before('Seed contests and solutions for archiving tests', async (t) => {
+beforeAll(async () => {
   const adminLogin = await adminAgent.post('/api/account/login').send({
     username: 'admin',
     password: await encryptData(deploy.adminInitPwd),
   })
-  t.true(adminLogin.body.success)
+  expect(adminLogin.body.success).toBe(true)
 
   const userLogin = await userAgent.post('/api/account/login').send({
     username: userSeeds.primaryuser.uid,
     password: await encryptData(userSeeds.primaryuser.pwd!),
   })
-  t.true(userLogin.body.success)
+  expect(userLogin.body.success).toBe(true)
 
   const problems = await Problem.find({ pid: { $in: [ 1000, 1001 ] } }).select({ _id: 1 }).lean()
-  t.is(problems.length, 2)
+  expect(problems.length).toBe(2)
   state.problems = problems.map(problem => problem._id)
 
   const now = Date.now()
@@ -83,7 +83,7 @@ test.before('Seed contests and solutions for archiving tests', async (t) => {
 
   const primary = await User.findOne({ uid: userSeeds.primaryuser.uid }).lean()
   if (!primary) {
-    return t.fail('Seed users missing')
+    return expect.fail('Seed users missing')
   }
 
   await Solution.create([
@@ -125,7 +125,7 @@ test.before('Seed contests and solutions for archiving tests', async (t) => {
   // A course contest where the plain user holds the manage-contest role.
   const course = await Course.findOne({ name: 'Java Basics' })
   if (!course) {
-    return t.fail('Seed course missing')
+    return expect.fail('Seed course missing')
   }
   const courseContest = await new Contest({
     title: 'Export Course Contest',
@@ -154,55 +154,55 @@ test.before('Seed contests and solutions for archiving tests', async (t) => {
   })
 })
 
-test.serial('Archives every solution as a zip grouped by problem', async (t) => {
+it('archives every solution as a zip grouped by problem', async () => {
   const res = await adminAgent
     .get(`/api/contests/${state.contestId}/solutions/archive`)
     .buffer(true)
     .parse(binaryParser)
 
-  t.is(res.status, 200)
-  t.is(res.headers['content-type'], 'application/zip')
-  t.regex(res.headers['content-disposition'], /attachment; filename="contest-\d+-solutions-/)
+  expect(res.status).toBe(200)
+  expect(res.headers['content-type']).toBe('application/zip')
+  expect(res.headers['content-disposition']).toMatch(/attachment; filename="contest-\d+-solutions-/)
 
   const entries = await readZip(res.body as Buffer)
-  t.is(entries.length, 4)
+  expect(entries.length).toBe(4)
 
   const csv = entries.find(entry => entry.path === 'solutions.csv')
-  t.truthy(csv)
+  expect(csv).toBeTruthy()
   const lines = csv!.text.replace(/^\uFEFF/, '').trim().split('\r\n')
-  t.is(lines.length, 4)
-  t.is(lines[0], 'sid,uid,nick,pid,problem_title,language,judge,time_ms,memory_kb,code_length,created_at,path')
-  t.true(lines.some(line => line.includes(',1000,')))
-  t.true(lines.some(line => line.endsWith('.cpp')))
-  t.true(lines.some(line => line.endsWith('.py')))
-  t.true(lines.some(line => line.endsWith('.java')))
+  expect(lines.length).toBe(4)
+  expect(lines[0]).toBe('sid,uid,nick,pid,problem_title,language,judge,time_ms,memory_kb,code_length,created_at,path')
+  expect(lines.some(line => line.includes(',1000,'))).toBe(true)
+  expect(lines.some(line => line.endsWith('.cpp'))).toBe(true)
+  expect(lines.some(line => line.endsWith('.py'))).toBe(true)
+  expect(lines.some(line => line.endsWith('.java'))).toBe(true)
 
   const codeEntries = entries.filter(entry => entry.path !== 'solutions.csv')
-  t.is(codeEntries.length, 3)
+  expect(codeEntries.length).toBe(3)
   for (const entry of codeEntries) {
-    t.regex(entry.path, /^\d+-[^/]+\/\d+-[^/]+\.(cpp|py|java)$/)
-    t.true(entry.text.length > 0)
-    t.true(entry.lastModDate instanceof Date)
-    t.true(Math.abs(entry.lastModDate.getTime() - state.createdAt.getTime()) <= 3_600_000)
+    expect(entry.path).toMatch(/^\d+-[^/]+\/\d+-[^/]+\.(cpp|py|java)$/)
+    expect(entry.text.length > 0).toBe(true)
+    expect(entry.lastModDate instanceof Date).toBe(true)
+    expect(Math.abs(entry.lastModDate.getTime() - state.createdAt.getTime()) <= 3_600_000).toBe(true)
   }
 
   const cpp = codeEntries.find(entry => entry.text === 'int main(){return 0;}')
-  t.truthy(cpp)
-  t.true(cpp!.path.endsWith(`-${userSeeds.primaryuser.uid}.cpp`))
+  expect(cpp).toBeTruthy()
+  expect(cpp!.path.endsWith(`-${userSeeds.primaryuser.uid}.cpp`)).toBe(true)
 })
 
-test.serial('Timestamp on each entry matches the submission time', async (t) => {
+it('timestamp on each entry matches the submission time', async () => {
   const res = await adminAgent
     .get(`/api/contests/${state.contestId}/solutions/archive`)
     .buffer(true)
     .parse(binaryParser)
   const entries = await readZip(res.body as Buffer)
   const first = entries.find(entry => entry.text === 'int main(){return 0;}')
-  t.truthy(first)
-  t.true(Math.abs(first!.lastModDate.getTime() - state.createdAt.getTime()) <= 2_000)
+  expect(first).toBeTruthy()
+  expect(Math.abs(first!.lastModDate.getTime() - state.createdAt.getTime()) <= 2_000).toBe(true)
 })
 
-test.serial('Archives grouped by user when asked', async (t) => {
+it('archives grouped by user when asked', async () => {
   const res = await adminAgent
     .get(`/api/contests/${state.contestId}/solutions/archive`)
     .query({ groupBy: 'user' })
@@ -211,61 +211,61 @@ test.serial('Archives grouped by user when asked', async (t) => {
 
   const entries = await readZip(res.body as Buffer)
   const codeEntries = entries.filter(entry => entry.path !== 'solutions.csv')
-  t.is(codeEntries.length, 3)
+  expect(codeEntries.length).toBe(3)
   for (const entry of codeEntries) {
-    t.regex(entry.path, /^[^/]+\/100[01]-\d+\.(cpp|py|java)$/)
+    expect(entry.path).toMatch(/^[^/]+\/100[01]-\d+\.(cpp|py|java)$/)
   }
 })
 
-test.serial('Course contest manager without admin privilege can archive', async (t) => {
+it('course contest manager without admin privilege can archive', async () => {
   const res = await userAgent
     .get(`/api/contests/${state.courseContestId}/solutions/archive`)
     .buffer(true)
     .parse(binaryParser)
 
-  t.is(res.status, 200)
-  t.is(res.headers['content-type'], 'application/zip')
+  expect(res.status).toBe(200)
+  expect(res.headers['content-type']).toBe('application/zip')
   const entries = await readZip(res.body as Buffer)
-  t.is(entries.length, 2)
+  expect(entries.length).toBe(2)
   const csv = entries.find(entry => entry.path === 'solutions.csv')
-  t.truthy(csv)
-  t.true(csv!.text.includes(userSeeds.primaryuser.uid))
-  t.true(csv!.text.includes('accepted'))
+  expect(csv).toBeTruthy()
+  expect(csv!.text.includes(userSeeds.primaryuser.uid)).toBe(true)
+  expect(csv!.text.includes('accepted')).toBe(true)
   const code = entries.find(entry => entry.path !== 'solutions.csv')
-  t.truthy(code)
-  t.is(code!.text, 'print("course export")')
+  expect(code).toBeTruthy()
+  expect(code!.text).toBe('print("course export")')
 })
 
-test.serial('Plain participant cannot archive solutions', async (t) => {
+it('plain participant cannot archive solutions', async () => {
   const res = await userAgent.get(`/api/contests/${state.contestId}/solutions/archive`)
 
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Rejects unknown grouping values', async (t) => {
+it('rejects unknown grouping values', async () => {
   const res = await adminAgent
     .get(`/api/contests/${state.contestId}/solutions/archive`)
     .query({ groupBy: 'month' })
 
-  t.false(res.body.success)
-  t.is(res.body.code, 400)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Reports an empty contest instead of an empty archive', async (t) => {
+it('reports an empty contest instead of an empty archive', async () => {
   const res = await adminAgent.get(`/api/contests/${state.emptyContestId}/solutions/archive`)
 
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Unknown contest is a 404', async (t) => {
+it('unknown contest is a 404', async () => {
   const res = await adminAgent.get('/api/contests/99999999/solutions/archive')
 
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.after.always('Close server', () => {
+afterAll(() => {
   server.close()
 })

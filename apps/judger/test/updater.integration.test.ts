@@ -1,12 +1,13 @@
 import { connectMongoose, disconnectMongoose, mongoose, Solution, User } from '@putong-oj/db'
 import { JudgeStatus, Language, NOTIFICATION_CHANNEL, NotificationDispatchType, NotificationMessageType } from '@putong-oj/shared'
 import { Redis } from 'ioredis'
+import { expect } from 'vitest'
 import { loadJudgerConfig } from '../src/config.ts'
 import { RESULT_QUEUE_NAME } from '../src/constants.ts'
 import { Updater } from '../src/queue/updater.ts'
 import { integrationTest, mongodbURL } from './helpers.ts'
 
-integrationTest('publishes result notifications and queues follow-up jobs', async (t) => {
+integrationTest('publishes result notifications and queues follow-up jobs', async () => {
   const sid = Date.now()
   const config = loadJudgerConfig({
     PTOJ_MONGODB_URL: mongodbURL,
@@ -68,7 +69,7 @@ integrationTest('publishes result notifications and queues follow-up jobs', asyn
       redis.blpop(similarityQueue, 10),
     ])
 
-    t.deepEqual(dispatch, {
+    expect(dispatch).toEqual({
       type: NotificationDispatchType.User,
       userId: user.id,
       message: {
@@ -79,9 +80,9 @@ integrationTest('publishes result notifications and queues follow-up jobs', asyn
         },
       },
     })
-    t.true([ problemTask, userTask ].some(task => task?.[1] === `problem:${problemId}`))
-    t.true([ problemTask, userTask ].some(task => task?.[1] === `user:${user._id}`))
-    t.deepEqual(similarityTask, [ similarityQueue, String(sid) ])
+    expect([ problemTask, userTask ].some(task => task?.[1] === `problem:${problemId}`)).toBe(true)
+    expect([ problemTask, userTask ].some(task => task?.[1] === `user:${user._id}`)).toBe(true)
+    expect(similarityTask).toEqual([ similarityQueue, String(sid) ])
   } finally {
     updater.stop()
     await processing

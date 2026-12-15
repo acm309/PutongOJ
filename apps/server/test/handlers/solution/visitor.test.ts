@@ -1,11 +1,11 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 
 const server = app.listen()
 const request = supertest.agent(server)
 
-test('Can not create solution without login', async (t) => {
+it('can not create solution without login', async () => {
   const res = await request
     .post('/api/status')
     .send({
@@ -14,33 +14,33 @@ test('Can not create solution without login', async (t) => {
       code: 'Anything you like',
     })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test.skip('Status list', async (t) => {
+it.skip('status list', async () => {
   const res = await request
     .get('/api/status/list')
 
-  t.is(res.status, 200)
-  t.true(Array.isArray(res.body.list.docs))
+  expect(res.status).toBe(200)
+  expect(Array.isArray(res.body.list.docs)).toBe(true)
 
-  t.truthy(res.body.list.docs[0].sid)
+  expect(res.body.list.docs[0].sid).toBeTruthy()
 
   // without code
-  t.falsy(res.body.list.docs[0].code)
+  expect(res.body.list.docs[0].code).toBeFalsy()
 })
 
-test('Can not see solution without login', async (t) => {
+it('can not see solution without login', async () => {
   const res = await request
     .get('/api/status/1')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

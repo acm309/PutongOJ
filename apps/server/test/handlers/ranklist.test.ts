@@ -1,17 +1,17 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { expect, it } from 'vitest'
 import app from '../../src/app.ts'
 
 const server = app.listen()
 const request = supertest.agent(server)
 
-test('Fetch ranklist', async (t) => {
+it('fetch ranklist', async () => {
   const res = await request
     .get('/api/users/ranklist')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(res.body.data.docs)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs).toBeTruthy()
 
   const list = res.body.data.docs
   for (let i = 1; i < list.length; i++) {
@@ -22,15 +22,15 @@ test('Fetch ranklist', async (t) => {
         && list[i].submit < list[i - 1].submit
       )
     ) {
-      t.fail('ranklist is not correctly sorted')
+      expect.fail('ranklist is not correctly sorted')
     }
   }
 })
 
-test('Fetch ranklist filtered by group', async (t) => {
+it('fetch ranklist filtered by group', async () => {
   const groups = await request.get('/api/group')
   const groupId = groups.body.data[0]?.id
-  t.is(typeof groupId, 'string')
+  expect(typeof groupId).toBe('string')
   if (typeof groupId !== 'string') {
     return
   }
@@ -39,7 +39,7 @@ test('Fetch ranklist filtered by group', async (t) => {
     .get('/api/users/ranklist')
     .query({ group: groupId })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(res.body.data.docs)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs).toBeTruthy()
 })

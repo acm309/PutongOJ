@@ -1,7 +1,7 @@
 import { Contest, Problem, Solution, User } from '@putong-oj/db'
 import { CacheKey, cacheService } from '@putong-oj/infra'
 import { JudgeStatus, ParticipationStatus } from '@putong-oj/shared'
-import test from 'ava'
+import { expect, it } from 'vitest'
 import { contestService } from '../../src/services/contest.ts'
 import { userSeeds } from '../seeds/user.ts'
 import '../../src/config/db.ts'
@@ -27,82 +27,82 @@ const testContest = {
 
 // ─── createContest ───────────────────────────────────────────────────────────
 
-test.serial('createContest: creates a contest and returns it', async (t) => {
+it('createContest: creates a contest and returns it', async () => {
   const contest = await contestService.createContest(testContest)
 
-  t.truthy(contest)
-  t.is(typeof contest.contestId, 'number')
-  t.true(contest.contestId > 0)
-  t.is(contest.title, testContest.title)
-  t.is(contest.isPublic, testContest.isPublic)
-  t.is(contest.isHidden, testContest.isHidden)
+  expect(contest).toBeTruthy()
+  expect(typeof contest.contestId).toBe('number')
+  expect(contest.contestId > 0).toBe(true)
+  expect(contest.title).toBe(testContest.title)
+  expect(contest.isPublic).toBe(testContest.isPublic)
+  expect(contest.isHidden).toBe(testContest.isHidden)
 
   ctx.contestId = contest.contestId
   ctx.contestObjectId = contest._id
 })
 
-test.serial('createContest: endsAt before startsAt throws', async (t) => {
-  await t.throwsAsync(() => contestService.createContest({
+it('createContest: endsAt before startsAt throws', async () => {
+  await expect(() => contestService.createContest({
     ...testContest,
     title: 'Invalid Time Contest',
     startsAt: new Date(now + 60_000),
     endsAt: new Date(now),
-  }))
+  })).rejects.toThrow()
 })
 
 // ─── getContest ──────────────────────────────────────────────────────────────
 
-test.serial('getContest: returns the contest by contestId', async (t) => {
+it('getContest: returns the contest by contestId', async () => {
   const contestId = ctx.contestId
-  if (!contestId) { return t.fail('No contestId from prior test') }
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const contest = await contestService.getContest(contestId)
 
-  t.truthy(contest)
-  t.is(contest?.contestId, contestId)
-  t.is(contest?.title, testContest.title)
+  expect(contest).toBeTruthy()
+  expect(contest?.contestId).toBe(contestId)
+  expect(contest?.title).toBe(testContest.title)
 })
 
-test('getContest: returns null for non-existent contestId', async (t) => {
+it('getContest: returns null for non-existent contestId', async () => {
   const contest = await contestService.getContest(0)
-  t.is(contest, null)
+  expect(contest).toBe(null)
 })
 
 // ─── findContests ────────────────────────────────────────────────────────────
 
-test.serial('findContests: returns paginated results', async (t) => {
+it('findContests: returns paginated results', async () => {
   const result = await contestService.findContests(
     { page: 1, pageSize: 10, sort: -1, sortBy: 'createdAt' },
     {},
   )
 
-  t.truthy(result)
-  t.true(result.total >= 1)
-  t.true(Array.isArray(result.docs))
-  t.true(result.docs.some(c => c.contestId === ctx.contestId))
+  expect(result).toBeTruthy()
+  expect(result.total >= 1).toBe(true)
+  expect(Array.isArray(result.docs)).toBe(true)
+  expect(result.docs.some(c => c.contestId === ctx.contestId)).toBe(true)
 })
 
-test.serial('findContests: title filter narrows results', async (t) => {
+it('findContests: title filter narrows results', async () => {
   const result = await contestService.findContests(
     { page: 1, pageSize: 10, sort: -1, sortBy: 'createdAt' },
     { title: 'Service Test' },
   )
 
-  t.truthy(result)
-  t.true(result.docs.every(c => c.title.includes('Service Test')))
+  expect(result).toBeTruthy()
+  expect(result.docs.every(c => c.title.includes('Service Test'))).toBe(true)
 })
 
-test.serial('findContests: title filter that matches nothing returns empty docs', async (t) => {
+it('findContests: title filter that matches nothing returns empty docs', async () => {
   const result = await contestService.findContests(
     { page: 1, pageSize: 10, sort: -1, sortBy: 'createdAt' },
     { title: 'THIS_SHOULD_NEVER_MATCH_XYZ_999' },
   )
 
-  t.is(result.total, 0)
-  t.is(result.docs.length, 0)
+  expect(result.total).toBe(0)
+  expect(result.docs.length).toBe(0)
 })
 
-test.serial('findContests: applies the explicit hidden-contest filter', async (t) => {
+it('findContests: applies the explicit hidden-contest filter', async () => {
   // Create a hidden public contest
   const hidden = await contestService.createContest({
     ...testContest,
@@ -115,14 +115,14 @@ test.serial('findContests: applies the explicit hidden-contest filter', async (t
     { isHidden: { $ne: true } },
   )
 
-  t.false(visibleResult.docs.some(c => c.contestId === hidden.contestId))
+  expect(visibleResult.docs.some(c => c.contestId === hidden.contestId)).toBe(false)
 
   const allResult = await contestService.findContests(
     { page: 1, pageSize: 50, sort: -1, sortBy: 'createdAt' },
     {},
   )
 
-  t.true(allResult.docs.some(c => c.contestId === hidden.contestId))
+  expect(allResult.docs.some(c => c.contestId === hidden.contestId)).toBe(true)
 
   // Clean up
   await Contest.deleteOne({ contestId: hidden.contestId })
@@ -130,9 +130,9 @@ test.serial('findContests: applies the explicit hidden-contest filter', async (t
 
 // ─── getProblemsWithStats ────────────────────────────────────────────────────
 
-test.serial('getProblemsWithStats: counts distinct submitters and solvers', async (t) => {
+it('getProblemsWithStats: counts distinct submitters and solvers', async () => {
   const problem = await Problem.findOne({ pid: 1000 }).lean()
-  if (!problem) { return t.fail('Problem 1000 not in DB') }
+  if (!problem) { return expect.fail('Problem 1000 not in DB') }
 
   const contest = await contestService.createContest({
     ...testContest,
@@ -143,7 +143,7 @@ test.serial('getProblemsWithStats: counts distinct submitters and solvers', asyn
   const primary = await User.findOne({ uid: userSeeds.primaryuser.uid }).lean()
   const accepter = await User.findOne({ uid: userSeeds.ugordon.uid }).lean()
   const failer = await User.findOne({ uid: userSeeds.kevin63.uid }).lean()
-  if (!primary || !accepter || !failer) { return t.fail('Seed users missing') }
+  if (!primary || !accepter || !failer) { return expect.fail('Seed users missing') }
 
   const makeSolution = (user: { _id: any }, judge: JudgeStatus) => ({
     contest: contest._id,
@@ -162,12 +162,12 @@ test.serial('getProblemsWithStats: counts distinct submitters and solvers', asyn
   ])
 
   const stats = await contestService.getProblemsWithStats(contest._id, false)
-  t.is(stats.length, 1)
-  t.is(stats[0].problemId, 1000)
-  t.is(stats[0].index, 1)
+  expect(stats.length).toBe(1)
+  expect(stats[0].problemId).toBe(1000)
+  expect(stats[0].index).toBe(1)
   // submit counts distinct submitters, solve counts distinct users with an Accepted solution
-  t.is(stats[0].submit, 3)
-  t.is(stats[0].solve, 2)
+  expect(stats[0].submit).toBe(3)
+  expect(stats[0].solve).toBe(2)
 
   await Solution.deleteMany({ contest: contest._id })
   await cacheService.remove(CacheKey.contestProblems(contest._id, false))
@@ -176,63 +176,63 @@ test.serial('getProblemsWithStats: counts distinct submitters and solvers', asyn
 
 // ─── updateContest ───────────────────────────────────────────────────────────
 
-test.serial('updateContest: updates title and returns true', async (t) => {
+it('updateContest: updates title and returns true', async () => {
   const contestId = ctx.contestId
-  if (!contestId) { return t.fail('No contestId from prior test') }
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const updated = await contestService.updateContest(contestId, { title: 'Updated Title' })
-  t.true(updated)
+  expect(updated).toBe(true)
 
   const contest = await contestService.getContest(contestId)
-  t.is(contest?.title, 'Updated Title')
+  expect(contest?.title).toBe('Updated Title')
 })
 
-test('updateContest: returns false for non-existent contestId', async (t) => {
+it('updateContest: returns false for non-existent contestId', async () => {
   const updated = await contestService.updateContest(0, { title: 'Ghost' })
-  t.false(updated)
+  expect(updated).toBe(false)
 })
 
 // ─── getParticipation / updateParticipation ───────────────────────────────────
 
-test.serial('getParticipation: returns NotApplied when no record exists', async (t) => {
+it('getParticipation: returns NotApplied when no record exists', async () => {
   // Find a user from seeds
   const user = await User.findOne({ uid: userSeeds.primaryuser.uid }).lean()
-  if (!user) { return t.fail('primaryuser not in DB') }
+  if (!user) { return expect.fail('primaryuser not in DB') }
   ctx.userObjectId = user._id
 
   const contestObjectId = ctx.contestObjectId
-  if (!contestObjectId) { return t.fail('No contestObjectId from prior test') }
+  if (!contestObjectId) { return expect.fail('No contestObjectId from prior test') }
 
   const status = await contestService.getParticipation(user._id, contestObjectId)
-  t.is(status, ParticipationStatus.NotApplied)
+  expect(status).toBe(ParticipationStatus.NotApplied)
 })
 
-test.serial('updateParticipation: upserts and getParticipation reflects new status', async (t) => {
+it('updateParticipation: upserts and getParticipation reflects new status', async () => {
   const userId = ctx.userObjectId
   const contestObjectId = ctx.contestObjectId
-  if (!userId || !contestObjectId) { return t.fail('Missing user/contest ObjectId') }
+  if (!userId || !contestObjectId) { return expect.fail('Missing user/contest ObjectId') }
 
   await contestService.updateParticipation(userId, contestObjectId, ParticipationStatus.Approved)
 
   const status = await contestService.getParticipation(userId, contestObjectId)
-  t.is(status, ParticipationStatus.Approved)
+  expect(status).toBe(ParticipationStatus.Approved)
 })
 
-test.serial('updateParticipation: can update status again (idempotent upsert)', async (t) => {
+it('updateParticipation: can update status again (idempotent upsert)', async () => {
   const userId = ctx.userObjectId
   const contestObjectId = ctx.contestObjectId
-  if (!userId || !contestObjectId) { return t.fail('Missing user/contest ObjectId') }
+  if (!userId || !contestObjectId) { return expect.fail('Missing user/contest ObjectId') }
 
   await contestService.updateParticipation(userId, contestObjectId, ParticipationStatus.NotApplied)
 
   const status = await contestService.getParticipation(userId, contestObjectId)
-  t.is(status, ParticipationStatus.NotApplied)
+  expect(status).toBe(ParticipationStatus.NotApplied)
 })
 
-test.serial('findParticipants: returns approved participant records', async (t) => {
+it('findParticipants: returns approved participant records', async () => {
   const userId = ctx.userObjectId
   const contestObjectId = ctx.contestObjectId
-  if (!userId || !contestObjectId) { return t.fail('Missing user/contest ObjectId') }
+  if (!userId || !contestObjectId) { return expect.fail('Missing user/contest ObjectId') }
 
   await contestService.updateParticipation(userId, contestObjectId, ParticipationStatus.Approved)
 
@@ -242,13 +242,13 @@ test.serial('findParticipants: returns approved participant records', async (t) 
     { status: ParticipationStatus.Approved },
   )
 
-  t.true(result.total >= 1)
-  t.true(result.docs.some(doc => doc.username === userSeeds.primaryuser.uid))
+  expect(result.total >= 1).toBe(true)
+  expect(result.docs.some(doc => doc.username === userSeeds.primaryuser.uid)).toBe(true)
 })
 
-test.serial('findParticipants: user filter narrows results', async (t) => {
+it('findParticipants: user filter narrows results', async () => {
   const contestObjectId = ctx.contestObjectId
-  if (!contestObjectId) { return t.fail('Missing contest ObjectId') }
+  if (!contestObjectId) { return expect.fail('Missing contest ObjectId') }
 
   const result = await contestService.findParticipants(
     contestObjectId,
@@ -256,13 +256,13 @@ test.serial('findParticipants: user filter narrows results', async (t) => {
     { user: 'primary', status: ParticipationStatus.Approved },
   )
 
-  t.true(result.docs.every(doc => doc.username.includes('primary') || doc.nickname.includes('primary')))
+  expect(result.docs.every(doc => doc.username.includes('primary') || doc.nickname.includes('primary'))).toBe(true)
 })
 
-test.serial('updateParticipantStatus: updates existing record only', async (t) => {
+it('updateParticipantStatus: updates existing record only', async () => {
   const userId = ctx.userObjectId
   const contestObjectId = ctx.contestObjectId
-  if (!userId || !contestObjectId) { return t.fail('Missing user/contest ObjectId') }
+  if (!userId || !contestObjectId) { return expect.fail('Missing user/contest ObjectId') }
 
   const updated = await contestService.updateParticipantStatus(
     userId,
@@ -270,9 +270,6 @@ test.serial('updateParticipantStatus: updates existing record only', async (t) =
     ParticipationStatus.Suspended,
   )
 
-  t.true(updated)
-  t.is(
-    await contestService.getParticipation(userId, contestObjectId),
-    ParticipationStatus.Suspended,
-  )
+  expect(updated).toBe(true)
+  expect(await contestService.getParticipation(userId, contestObjectId)).toBe(ParticipationStatus.Suspended)
 })

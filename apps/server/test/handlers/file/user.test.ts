@@ -2,8 +2,8 @@ import { Buffer } from 'node:buffer'
 import fs from 'node:fs'
 import { resolve } from 'node:path'
 import { Files, User } from '@putong-oj/db'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -18,9 +18,9 @@ const content = fs.readFileSync(filepath, 'utf8')
 
 let uploadedStorageKey: string | null = null
 
-test.before('Set storage quota and login as primary user', async (t) => {
+beforeAll(async () => {
   const user = await User.findOne({ uid: 'primaryuser' })
-  t.truthy(user)
+  expect(user).toBeTruthy()
   user!.storageQuota = 2 * 1024 * 1024
   await user!.save()
 
@@ -30,35 +30,35 @@ test.before('Set storage quota and login as primary user', async (t) => {
       username: 'primaryuser',
       password: await encryptData(userSeeds.primaryuser.pwd!),
     })
-  t.is(login.status, 200)
-  t.true(login.body.success)
+  expect(login.status).toBe(200)
+  expect(login.body.success).toBe(true)
 })
 
-test.before('Login as admin for other-user scenario', async (t) => {
+beforeAll(async () => {
   const login = await otherRequest
     .post('/api/account/login')
     .send({
       username: 'admin',
       password: await encryptData(deploy.adminInitPwd),
     })
-  t.is(login.status, 200)
-  t.true(login.body.success)
+  expect(login.status).toBe(200)
+  expect(login.body.success).toBe(true)
 })
 
 // ─── Upload ────────────────────────────────────────────────────────────────
 
-test.serial('Upload fails when no file is attached', async (t) => {
+it('upload fails when no file is attached', async () => {
   const res = await request
     .post('/api/upload')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 400)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(400)
 })
 
-test.serial('Upload fails when storage quota is 0', async (t) => {
+it('upload fails when storage quota is 0', async () => {
   const user = await User.findOne({ uid: 'primaryuser' })
-  t.truthy(user)
+  expect(user).toBeTruthy()
   user!.storageQuota = 0
   await user!.save()
 
@@ -66,142 +66,142 @@ test.serial('Upload fails when storage quota is 0', async (t) => {
     .post('/api/upload')
     .attach('image', filepath)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 
   // Restore quota
   user!.storageQuota = 2 * 1024 * 1024
   await user!.save()
 })
 
-test.serial('Upload succeeds with sufficient storage quota', async (t) => {
+it('upload succeeds with sufficient storage quota', async () => {
   const res = await request
     .post('/api/upload')
     .attach('image', filepath)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(typeof res.body.data.url, 'string')
-  t.is(typeof res.body.data.storageKey, 'string')
-  t.is(typeof res.body.data.sizeBytes, 'number')
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(typeof res.body.data.url).toBe('string')
+  expect(typeof res.body.data.storageKey).toBe('string')
+  expect(typeof res.body.data.sizeBytes).toBe('number')
 
   uploadedStorageKey = res.body.data.storageKey
 
   const record = await Files.findOne({ storageKey: uploadedStorageKey }).lean()
-  t.truthy(record)
-  t.is(record!.sizeBytes, Buffer.byteLength(content, 'utf8'))
+  expect(record).toBeTruthy()
+  expect(record!.sizeBytes).toBe(Buffer.byteLength(content, 'utf8'))
 })
 
 // ─── List files ────────────────────────────────────────────────────────────
 
-test.serial('List files returns user\'s uploaded files', async (t) => {
+it('list files returns user\'s uploaded files', async () => {
   const res = await request
     .get('/api/files')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const { files, usage } = res.body.data
-  t.truthy(files)
-  t.true(Array.isArray(files.docs))
-  t.true(files.docs.length > 0)
+  expect(files).toBeTruthy()
+  expect(Array.isArray(files.docs)).toBe(true)
+  expect(files.docs.length > 0).toBe(true)
 
   const uploaded = files.docs.find((f: any) => f.storageKey === uploadedStorageKey)
-  t.truthy(uploaded)
-  t.is(uploaded.storageKey, uploadedStorageKey)
-  t.is(typeof uploaded.sizeBytes, 'number')
+  expect(uploaded).toBeTruthy()
+  expect(uploaded.storageKey).toBe(uploadedStorageKey)
+  expect(typeof uploaded.sizeBytes).toBe('number')
 
-  t.truthy(usage)
-  t.is(typeof usage.usedBytes, 'number')
-  t.is(typeof usage.storageQuota, 'number')
-  t.true(usage.usedBytes > 0)
+  expect(usage).toBeTruthy()
+  expect(typeof usage.usedBytes).toBe('number')
+  expect(typeof usage.storageQuota).toBe('number')
+  expect(usage.usedBytes > 0).toBe(true)
 })
 
-test.serial('List files supports pagination', async (t) => {
+it('list files supports pagination', async () => {
   const res = await request
     .get('/api/files?pageSize=1')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.files.docs.length, 1)
-  t.is(res.body.data.files.limit, 1)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.files.docs.length).toBe(1)
+  expect(res.body.data.files.limit).toBe(1)
 })
 
-test.serial('List files fails with invalid query parameters', async (t) => {
+it('list files fails with invalid query parameters', async () => {
   const res = await request
     .get('/api/files?page=invalid')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
 // ─── Delete ────────────────────────────────────────────────────────────────
 
-test.serial('Delete fails for non-existent storage key', async (t) => {
+it('delete fails for non-existent storage key', async () => {
   const res = await request
     .delete('/api/files/____nonexistent____')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.serial('Delete fails when another user tries to delete the file', async (t) => {
-  t.truthy(uploadedStorageKey)
+it('delete fails when another user tries to delete the file', async () => {
+  expect(uploadedStorageKey).toBeTruthy()
 
   // Upload a file as admin so primaryUser tries to delete admin's file
   const adminUpload = await otherRequest
     .post('/api/upload')
     .attach('image', filepath)
-  t.is(adminUpload.status, 200)
-  t.true(adminUpload.body.success)
+  expect(adminUpload.status).toBe(200)
+  expect(adminUpload.body.success).toBe(true)
   const adminStorageKey = adminUpload.body.data.storageKey
 
   // primaryUser tries to delete admin's file - should be forbidden
   const res = await request
     .delete(`/api/files/${adminStorageKey}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 403)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(403)
 })
 
-test.serial('Delete own file succeeds', async (t) => {
-  t.truthy(uploadedStorageKey)
+it('delete own file succeeds', async () => {
+  expect(uploadedStorageKey).toBeTruthy()
 
   const res = await request
     .delete(`/api/files/${uploadedStorageKey}`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const record = await Files.findOne({ storageKey: uploadedStorageKey }).lean()
-  t.truthy(record!.deletedAt)
+  expect(record!.deletedAt).toBeTruthy()
 })
 
-test.serial('Deleted file no longer appears in listing', async (t) => {
+it('deleted file no longer appears in listing', async () => {
   const res = await request
     .get('/api/files')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const found = res.body.data.files.docs.find((f: any) => f.storageKey === uploadedStorageKey)
-  t.falsy(found)
+  expect(found).toBeFalsy()
 })
 
-test.serial('Cannot delete the same file twice', async (t) => {
-  t.truthy(uploadedStorageKey)
+it('cannot delete the same file twice', async () => {
+  expect(uploadedStorageKey).toBeTruthy()
 
   const res = await request
     .delete(`/api/files/${uploadedStorageKey}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

@@ -1,6 +1,6 @@
 import type { UserDocument } from '@putong-oj/db'
 import { User } from '@putong-oj/db'
-import test from 'ava'
+import { beforeAll, expect, it } from 'vitest'
 import authnMiddleware from '../../src/middlewares/authn.ts'
 import sessionService from '../../src/services/session.ts'
 import { ERR_LOGIN_REQUIRE, ERR_PERM_DENIED } from '../../src/utils/constants.ts'
@@ -10,10 +10,10 @@ import '../../src/config/db.ts'
 const noopLog = { info () {}, warn () {}, error () {} }
 const nonExistUserId = '000000000000000000000000'
 
-// Resolved after test.before – populated with real Mongo _id strings
+// Resolved in beforeAll, populated with real Mongo _id strings
 const testUsers: Record<string, { _id: string, user: UserDocument }> = {} as any
 
-test.before('resolve user ids', async () => {
+beforeAll(async () => {
   for (const key of [ 'MauthnBanned', 'MauthnNormal', 'MauthnAdmin', 'MauthnRoot' ] as const) {
     const user = await User.findOne({ uid: userSeeds[key].uid })
     if (!user) { throw new Error(`Seed user ${key} not found`) }
@@ -31,15 +31,15 @@ const throwError = (code: number, message: string) => {
 
 // ─── checkSession ──────────────────────────────────────────────────────────
 
-test('checkSession (no session)', async (t) => {
+it('checkSession (no session)', async () => {
   const ctx = { state: {}, session: {}, logger: noopLog } as any
 
   const result = await authnMiddleware.checkSession(ctx)
-  t.is(result, undefined)
-  t.is(ctx.state.profile, undefined)
+  expect(result).toBe(undefined)
+  expect(ctx.state.profile).toBe(undefined)
 })
 
-test('checkSession (already checked)', async (t) => {
+it('checkSession (already checked)', async () => {
   const fakeProfile = { uid: 'already' } as any
   const ctx = {
     state: { authnChecked: true, profile: fakeProfile },
@@ -47,11 +47,11 @@ test('checkSession (already checked)', async (t) => {
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
-  t.is(result, fakeProfile)
-  t.is(ctx.state.authnChecked, true)
+  expect(result).toBe(fakeProfile)
+  expect(ctx.state.authnChecked).toBe(true)
 })
 
-test('checkSession (session not in Redis)', async (t) => {
+it('checkSession (session not in Redis)', async () => {
   const { _id } = testUsers.MauthnNormal
   const ctx = {
     state: {},
@@ -60,13 +60,13 @@ test('checkSession (session not in Redis)', async (t) => {
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
-  t.is(result, undefined)
-  t.is(ctx.state.profile, undefined)
-  t.is(ctx.session.userId, undefined)
-  t.is(ctx.session.sessionId, undefined)
+  expect(result).toBe(undefined)
+  expect(ctx.state.profile).toBe(undefined)
+  expect(ctx.session.userId).toBe(undefined)
+  expect(ctx.session.sessionId).toBe(undefined)
 })
 
-test('checkSession (non-existent user)', async (t) => {
+it('checkSession (non-existent user)', async () => {
   // Create a session for a userId that doesn't exist in MongoDB
   const sessionId = await sessionService.createSession(nonExistUserId, '127.0.0.1', 'test')
   const ctx = {
@@ -76,13 +76,13 @@ test('checkSession (non-existent user)', async (t) => {
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
-  t.is(result, undefined)
-  t.is(ctx.state.profile, undefined)
-  t.is(ctx.session.userId, undefined)
-  t.is(ctx.session.sessionId, undefined)
+  expect(result).toBe(undefined)
+  expect(ctx.state.profile).toBe(undefined)
+  expect(ctx.session.userId).toBe(undefined)
+  expect(ctx.session.sessionId).toBe(undefined)
 })
 
-test('checkSession (banned user)', async (t) => {
+it('checkSession (banned user)', async () => {
   const { _id } = testUsers.MauthnBanned
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -92,13 +92,13 @@ test('checkSession (banned user)', async (t) => {
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
-  t.is(result, undefined)
-  t.is(ctx.state.profile, undefined)
-  t.is(ctx.session.userId, undefined)
-  t.is(ctx.session.sessionId, undefined)
+  expect(result).toBe(undefined)
+  expect(ctx.state.profile).toBe(undefined)
+  expect(ctx.session.userId).toBe(undefined)
+  expect(ctx.session.sessionId).toBe(undefined)
 })
 
-test('checkSession (normal user)', async (t) => {
+it('checkSession (normal user)', async () => {
   const { _id } = testUsers.MauthnNormal
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -108,24 +108,21 @@ test('checkSession (normal user)', async (t) => {
   } as any
 
   const result = await authnMiddleware.checkSession(ctx)
-  t.truthy(result)
-  t.is(result?.uid, userSeeds.MauthnNormal.uid)
-  t.is(ctx.state.profile?.uid, userSeeds.MauthnNormal.uid)
-  t.is(ctx.state.sessionId, sessionId)
+  expect(result).toBeTruthy()
+  expect(result?.uid).toBe(userSeeds.MauthnNormal.uid)
+  expect(ctx.state.profile?.uid).toBe(userSeeds.MauthnNormal.uid)
+  expect(ctx.state.sessionId).toBe(sessionId)
 })
 
 // ─── loginRequire ──────────────────────────────────────────────────────────
 
-test('loginRequire (no session)', async (t) => {
+it('loginRequire (no session)', async () => {
   const ctx = { state: {}, session: {}, throw: throwError, logger: noopLog } as any
 
-  await t.throwsAsync(
-    authnMiddleware.loginRequire(ctx, async () => { }),
-    { message: parseError(...ERR_LOGIN_REQUIRE) },
-  )
+  await expect(authnMiddleware.loginRequire(ctx, async () => { })).rejects.toThrow(parseError(...ERR_LOGIN_REQUIRE))
 })
 
-test('loginRequire (banned user)', async (t) => {
+it('loginRequire (banned user)', async () => {
   const { _id } = testUsers.MauthnBanned
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -135,13 +132,10 @@ test('loginRequire (banned user)', async (t) => {
     logger: noopLog,
   } as any
 
-  await t.throwsAsync(
-    authnMiddleware.loginRequire(ctx, async () => { }),
-    { message: parseError(...ERR_LOGIN_REQUIRE) },
-  )
+  await expect(authnMiddleware.loginRequire(ctx, async () => { })).rejects.toThrow(parseError(...ERR_LOGIN_REQUIRE))
 })
 
-test('loginRequire (valid user)', async (t) => {
+it('loginRequire (valid user)', async () => {
   const { _id } = testUsers.MauthnNormal
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -152,21 +146,18 @@ test('loginRequire (valid user)', async (t) => {
 
   let nextCalled = false
   await authnMiddleware.loginRequire(ctx, async () => { nextCalled = true })
-  t.true(nextCalled)
+  expect(nextCalled).toBe(true)
 })
 
 // ─── adminRequire ──────────────────────────────────────────────────────────
 
-test('adminRequire (no session)', async (t) => {
+it('adminRequire (no session)', async () => {
   const ctx = { state: {}, session: {}, throw: throwError, logger: noopLog } as any
 
-  await t.throwsAsync(
-    async () => authnMiddleware.adminRequire(ctx, async () => { }),
-    { message: parseError(...ERR_LOGIN_REQUIRE) },
-  )
+  await expect(async () => authnMiddleware.adminRequire(ctx, async () => { })).rejects.toThrow(parseError(...ERR_LOGIN_REQUIRE))
 })
 
-test('adminRequire (normal user)', async (t) => {
+it('adminRequire (normal user)', async () => {
   const { _id } = testUsers.MauthnNormal
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -176,13 +167,10 @@ test('adminRequire (normal user)', async (t) => {
     logger: noopLog,
   } as any
 
-  await t.throwsAsync(
-    async () => authnMiddleware.adminRequire(ctx, async () => { }),
-    { message: parseError(...ERR_PERM_DENIED) },
-  )
+  await expect(async () => authnMiddleware.adminRequire(ctx, async () => { })).rejects.toThrow(parseError(...ERR_PERM_DENIED))
 })
 
-test('adminRequire (admin user)', async (t) => {
+it('adminRequire (admin user)', async () => {
   const { _id } = testUsers.MauthnAdmin
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -193,10 +181,10 @@ test('adminRequire (admin user)', async (t) => {
 
   let nextCalled = false
   await authnMiddleware.adminRequire(ctx, async () => { nextCalled = true })
-  t.true(nextCalled)
+  expect(nextCalled).toBe(true)
 })
 
-test('adminRequire (root user)', async (t) => {
+it('adminRequire (root user)', async () => {
   const { _id } = testUsers.MauthnRoot
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -207,21 +195,18 @@ test('adminRequire (root user)', async (t) => {
 
   let nextCalled = false
   await authnMiddleware.adminRequire(ctx, async () => { nextCalled = true })
-  t.true(nextCalled)
+  expect(nextCalled).toBe(true)
 })
 
 // ─── rootRequire ───────────────────────────────────────────────────────────
 
-test('rootRequire (no session)', async (t) => {
+it('rootRequire (no session)', async () => {
   const ctx = { state: {}, session: {}, throw: throwError, logger: noopLog } as any
 
-  await t.throwsAsync(
-    async () => authnMiddleware.rootRequire(ctx, async () => { }),
-    { message: parseError(...ERR_LOGIN_REQUIRE) },
-  )
+  await expect(async () => authnMiddleware.rootRequire(ctx, async () => { })).rejects.toThrow(parseError(...ERR_LOGIN_REQUIRE))
 })
 
-test('rootRequire (normal user)', async (t) => {
+it('rootRequire (normal user)', async () => {
   const { _id } = testUsers.MauthnNormal
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -231,13 +216,10 @@ test('rootRequire (normal user)', async (t) => {
     logger: noopLog,
   } as any
 
-  await t.throwsAsync(
-    async () => authnMiddleware.rootRequire(ctx, async () => { }),
-    { message: parseError(...ERR_PERM_DENIED) },
-  )
+  await expect(async () => authnMiddleware.rootRequire(ctx, async () => { })).rejects.toThrow(parseError(...ERR_PERM_DENIED))
 })
 
-test('rootRequire (admin user)', async (t) => {
+it('rootRequire (admin user)', async () => {
   const { _id } = testUsers.MauthnAdmin
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -247,13 +229,10 @@ test('rootRequire (admin user)', async (t) => {
     logger: noopLog,
   } as any
 
-  await t.throwsAsync(
-    async () => authnMiddleware.rootRequire(ctx, async () => { }),
-    { message: parseError(...ERR_PERM_DENIED) },
-  )
+  await expect(async () => authnMiddleware.rootRequire(ctx, async () => { })).rejects.toThrow(parseError(...ERR_PERM_DENIED))
 })
 
-test('rootRequire (root user)', async (t) => {
+it('rootRequire (root user)', async () => {
   const { _id } = testUsers.MauthnRoot
   const sessionId = await sessionService.createSession(_id, '127.0.0.1', 'test')
   const ctx = {
@@ -264,5 +243,5 @@ test('rootRequire (root user)', async (t) => {
 
   let nextCalled = false
   await authnMiddleware.rootRequire(ctx, async () => { nextCalled = true })
-  t.true(nextCalled)
+  expect(nextCalled).toBe(true)
 })

@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { userSeeds } from '../../seeds/user.ts'
@@ -9,7 +9,7 @@ const request = supertest.agent(server)
 
 const user = userSeeds.ugordon
 
-test.before('Login', async (t) => {
+beforeAll(async () => {
   const login = await request
     .post('/api/account/login')
     .send({
@@ -17,41 +17,41 @@ test.before('Login', async (t) => {
       password: await encryptData(user.pwd!),
     })
 
-  t.is(login.status, 200)
+  expect(login.status).toBe(200)
 })
 
 // 1004: reserved
-test('Normal user can not visit reserved problem', async (t) => {
+it('normal user can not visit reserved problem', async () => {
   const res = await request
     .get('/api/problem/1004')
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
-test('Query problem list', async (t) => {
+it('query problem list', async () => {
   const res = await request
     .get('/api/problem')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data.list.docs))
-  t.is(res.body.data.list.docs.length, res.body.data.list.total)
-  t.truthy(Array.isArray(res.body.data.solved))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data.list.docs)).toBe(true)
+  expect(res.body.data.list.docs.length).toBe(res.body.data.list.total)
+  expect(Array.isArray(res.body.data.solved)).toBeTruthy()
 })
 
-test('Statistics for pid 1001', async (t) => {
+it('statistics for pid 1001', async () => {
   const res = await request
     .get('/api/problem/1001/statistics')
 
-  t.is(res.status, 200)
-  t.truthy(res.body && res.body.success === true)
-  t.truthy(Array.isArray(res.body.data.judgeCounts))
-  t.truthy(Array.isArray(res.body.data.timeDistribution))
-  t.truthy(Array.isArray(res.body.data.memoryDistribution))
+  expect(res.status).toBe(200)
+  expect(res.body && res.body.success === true).toBeTruthy()
+  expect(Array.isArray(res.body.data.judgeCounts)).toBeTruthy()
+  expect(Array.isArray(res.body.data.timeDistribution)).toBeTruthy()
+  expect(Array.isArray(res.body.data.memoryDistribution)).toBeTruthy()
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

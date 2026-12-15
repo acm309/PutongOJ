@@ -1,5 +1,5 @@
 import { JudgeStatus, Language, problemType } from '@putong-oj/shared'
-import test from 'ava'
+import { afterAll, expect } from 'vitest'
 import { Judger } from '../src/judge/judger.ts'
 import { createClient, integrationTest } from './helpers.ts'
 
@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
 
 const client = createClient()
 
-test.after.always(async () => {
+afterAll(async () => {
   await client.close()
 })
 
@@ -58,22 +58,22 @@ async function judgeSpecial (code: string, additionCode = checker) {
   return await judger.getResult()
 }
 
-integrationTest('accepts a special judge submission', async (t) => {
+integrationTest('accepts a special judge submission', async () => {
   const result = await judgeSpecial(`
 a, b, c = map(int, input().split())
 print('YES' if a + b == c else 'NO')
 `)
-  t.is(result.judge, JudgeStatus.Accepted)
-  t.true(result.testcases.every(testcase => testcase.judge === JudgeStatus.Accepted))
+  expect(result.judge).toBe(JudgeStatus.Accepted)
+  expect(result.testcases.every(testcase => testcase.judge === JudgeStatus.Accepted)).toBe(true)
 })
 
-integrationTest('rejects a special judge wrong answer', async (t) => {
+integrationTest('rejects a special judge wrong answer', async () => {
   const result = await judgeSpecial('print(\'NO\')\n')
-  t.is(result.judge, JudgeStatus.WrongAnswer)
-  t.true(result.testcases.every(testcase => testcase.judge === JudgeStatus.WrongAnswer))
+  expect(result.judge).toBe(JudgeStatus.WrongAnswer)
+  expect(result.testcases.every(testcase => testcase.judge === JudgeStatus.WrongAnswer)).toBe(true)
 })
 
-integrationTest('reports a checker compile error as a system error', async (t) => {
+integrationTest('reports a checker compile error as a system error', async () => {
   const result = await judgeSpecial('import this\n', String.raw`¯\_(ツ)_/¯`)
-  t.is(result.judge, JudgeStatus.SystemError)
+  expect(result.judge).toBe(JudgeStatus.SystemError)
 })

@@ -1,7 +1,7 @@
 import { Course } from '@putong-oj/db'
 import { Language } from '@putong-oj/shared'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { deploy } from '../../../src/utils/constants.ts'
@@ -26,7 +26,7 @@ const baseContest = {
   isPublic: true,
 }
 
-test.before('Login as admin', async (t) => {
+beforeAll(async () => {
   const login = await request
     .post('/api/account/login')
     .send({
@@ -34,8 +34,8 @@ test.before('Login as admin', async (t) => {
       password: await encryptData(deploy.adminInitPwd),
     })
 
-  t.is(login.status, 200)
-  t.true(login.body.success)
+  expect(login.status).toBe(200)
+  expect(login.body.success).toBe(true)
 
   const userLogin = await userAgent
     .post('/api/account/login')
@@ -44,28 +44,28 @@ test.before('Login as admin', async (t) => {
       password: await encryptData(userSeeds.primaryuser.pwd!),
     })
 
-  t.is(userLogin.status, 200)
-  t.true(userLogin.body.success)
+  expect(userLogin.status).toBe(200)
+  expect(userLogin.body.success).toBe(true)
 })
 
 // ─── POST /api/contests ───────────────────────────────────────────────────────
 
-test.serial('Create a contest', async (t) => {
+it('create a contest', async () => {
   const res = await request
     .post('/api/contests')
     .send(baseContest)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(typeof res.body.data.contestId, 'number')
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(typeof res.body.data.contestId).toBe('number')
 
   contestId = res.body.data.contestId
 })
 
-test.serial('Create a course contest', async (t) => {
+it('create a course contest', async () => {
   const course = await Course.findOne({ name: 'Java Basics' })
   if (!course) {
-    return t.fail('Missing seeded course')
+    return expect.fail('Missing seeded course')
   }
   courseId = course.id
 
@@ -73,21 +73,21 @@ test.serial('Create a course contest', async (t) => {
     .post('/api/contests')
     .send({ ...baseContest, title: 'Admin Course Test Contest', course: course.id })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   courseContestId = res.body.data.contestId
 })
 
-test.serial('Create contest: missing required fields returns error', async (t) => {
+it('create contest: missing required fields returns error', async () => {
   const res = await request
     .post('/api/contests')
     .send({ title: 'Incomplete' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Create contest: endsAt before startsAt returns error', async (t) => {
+it('create contest: endsAt before startsAt returns error', async () => {
   const res = await request
     .post('/api/contests')
     .send({
@@ -97,11 +97,11 @@ test.serial('Create contest: endsAt before startsAt returns error', async (t) =>
       endsAt: new Date(now).toISOString(),
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Create contest: title exceeding max length returns error', async (t) => {
+it('create contest: title exceeding max length returns error', async () => {
   const res = await request
     .post('/api/contests')
     .send({
@@ -109,164 +109,164 @@ test.serial('Create contest: title exceeding max length returns error', async (t
       title: 'A'.repeat(201),
     })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
 // ─── GET /api/contests ────────────────────────────────────────────────────────
 
-test.serial('Public list contains public contests but excludes course contests for admins', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
-  if (!courseContestId) { return t.fail('No courseContestId from prior test') }
+it('public list contains public contests but excludes course contests for admins', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
+  if (!courseContestId) { return expect.fail('No courseContestId from prior test') }
 
   const res = await request.get('/api/contests')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.docs.some((c: any) => c.contestId === contestId))
-  t.false(res.body.data.docs.some((c: any) => c.contestId === courseContestId))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs.some((c: any) => c.contestId === contestId)).toBe(true)
+  expect(res.body.data.docs.some((c: any) => c.contestId === courseContestId)).toBe(false)
 })
 
-test.serial('Course list returns course contests through the course endpoint', async (t) => {
-  if (!courseContestId) { return t.fail('No courseContestId from prior test') }
-  if (!courseId) { return t.fail('No courseId from prior test') }
+it('course list returns course contests through the course endpoint', async () => {
+  if (!courseContestId) { return expect.fail('No courseContestId from prior test') }
+  if (!courseId) { return expect.fail('No courseId from prior test') }
 
   const res = await request
     .get(`/api/course/${courseId}/contests`)
     .query({ title: 'Admin Course Test' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.docs.some((c: any) => c.contestId === courseContestId))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs.some((c: any) => c.contestId === courseContestId)).toBe(true)
 })
 
-test.serial('List contests: title filter works', async (t) => {
+it('list contests: title filter works', async () => {
   const res = await request.get('/api/contests').query({ title: 'Admin Test' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.docs.every((c: any) => c.title.includes('Admin Test')))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs.every((c: any) => c.title.includes('Admin Test'))).toBe(true)
 })
 
 // ─── GET /api/contests/:contestId ────────────────────────────────────────────
 
-test.serial('Get contest detail: admin is jury', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('get contest detail: admin is jury', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request.get(`/api/contests/${contestId}`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.contestId, contestId)
-  t.is(res.body.data.title, baseContest.title)
-  t.true(res.body.data.isJury)
-  t.is(res.body.data.allowedLanguages, null)
-  t.true(Array.isArray(res.body.data.problems))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.contestId).toBe(contestId)
+  expect(res.body.data.title).toBe(baseContest.title)
+  expect(res.body.data.isJury).toBe(true)
+  expect(res.body.data.allowedLanguages).toBe(null)
+  expect(Array.isArray(res.body.data.problems)).toBe(true)
 })
 
-test.serial('Get non-existent contest returns 404', async (t) => {
+it('get non-existent contest returns 404', async () => {
   const res = await request.get('/api/contests/99999999')
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
 // ─── GET /api/contests/:contestId/configs ────────────────────────────────────
 
-test.serial('Get contest config: returns full config', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('get contest config: returns full config', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request.get(`/api/contests/${contestId}/configs`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   const cfg = res.body.data
-  t.is(cfg.contestId, contestId)
-  t.is(typeof cfg.title, 'string')
-  t.true(Array.isArray(cfg.allowedUsers))
-  t.true(Array.isArray(cfg.allowedGroups))
-  t.true(Array.isArray(cfg.problems))
-  t.is(cfg.allowedLanguages, null)
-  t.true(Array.isArray(cfg.ipWhitelist))
-  t.is(typeof cfg.ipWhitelistEnabled, 'boolean')
+  expect(cfg.contestId).toBe(contestId)
+  expect(typeof cfg.title).toBe('string')
+  expect(Array.isArray(cfg.allowedUsers)).toBe(true)
+  expect(Array.isArray(cfg.allowedGroups)).toBe(true)
+  expect(Array.isArray(cfg.problems)).toBe(true)
+  expect(cfg.allowedLanguages).toBe(null)
+  expect(Array.isArray(cfg.ipWhitelist)).toBe(true)
+  expect(typeof cfg.ipWhitelistEnabled).toBe('boolean')
 })
 
-test.serial('Update contest config: set allowed languages', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: set allowed languages', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ allowedLanguages: [ Language.Cpp17, Language.Python ] })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.deepEqual(verify.body.data.allowedLanguages, [ Language.Cpp17, Language.Python ])
+  expect(verify.body.data.allowedLanguages).toEqual([ Language.Cpp17, Language.Python ])
 
   const detail = await request.get(`/api/contests/${contestId}`)
-  t.deepEqual(detail.body.data.allowedLanguages, [ Language.Cpp17, Language.Python ])
+  expect(detail.body.data.allowedLanguages).toEqual([ Language.Cpp17, Language.Python ])
 })
 
-test.serial('Update contest config: clear allowed languages restriction', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: clear allowed languages restriction', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ allowedLanguages: null })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.is(verify.body.data.allowedLanguages, null)
+  expect(verify.body.data.allowedLanguages).toBe(null)
 })
 
-test.serial('Update contest config: empty allowed languages returns error', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: empty allowed languages returns error', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ allowedLanguages: [] })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
 // ─── PUT /api/contests/:contestId/configs ────────────────────────────────────
 
-test.serial('Update contest config: change title', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: change title', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ title: 'Updated Admin Contest' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.is(verify.body.data.title, 'Updated Admin Contest')
+  expect(verify.body.data.title).toBe('Updated Admin Contest')
 })
 
-test.serial('Update contest config: set isPublic and isHidden', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: set isPublic and isHidden', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ isPublic: false, isHidden: true })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.false(verify.body.data.isPublic)
-  t.true(verify.body.data.isHidden)
+  expect(verify.body.data.isPublic).toBe(false)
+  expect(verify.body.data.isHidden).toBe(true)
 })
 
-test.serial('Update contest config: set IP whitelist', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: set IP whitelist', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
@@ -278,17 +278,17 @@ test.serial('Update contest config: set IP whitelist', async (t) => {
       ],
     })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.true(verify.body.data.ipWhitelistEnabled)
-  t.is(verify.body.data.ipWhitelist.length, 2)
-  t.true(verify.body.data.ipWhitelist.some((e: any) => e.cidr === '127.0.0.0/8'))
+  expect(verify.body.data.ipWhitelistEnabled).toBe(true)
+  expect(verify.body.data.ipWhitelist.length).toBe(2)
+  expect(verify.body.data.ipWhitelist.some((e: any) => e.cidr === '127.0.0.0/8')).toBe(true)
 })
 
-test.serial('Update contest config: clear IP whitelist', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: clear IP whitelist', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
@@ -297,80 +297,80 @@ test.serial('Update contest config: clear IP whitelist', async (t) => {
       ipWhitelist: [],
     })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.false(verify.body.data.ipWhitelistEnabled)
-  t.is(verify.body.data.ipWhitelist.length, 0)
+  expect(verify.body.data.ipWhitelistEnabled).toBe(false)
+  expect(verify.body.data.ipWhitelist.length).toBe(0)
 })
 
-test.serial('Update contest config: invalid payload returns error', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: invalid payload returns error', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ title: 'A'.repeat(201) }) // title too long
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Update contest config: set allowEarlyExit to true', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: set allowEarlyExit to true', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ allowEarlyExit: true })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.true(verify.body.data.allowEarlyExit)
+  expect(verify.body.data.allowEarlyExit).toBe(true)
 })
 
-test.serial('Update contest config: set allowEarlyExit to false', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update contest config: set allowEarlyExit to false', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/configs`)
     .send({ allowEarlyExit: false })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request.get(`/api/contests/${contestId}/configs`)
-  t.false(verify.body.data.allowEarlyExit ?? false)
+  expect(verify.body.data.allowEarlyExit ?? false).toBe(false)
 })
 
 // ─── GET /api/contests/:contestId/ranklist ────────────────────────────────────
 
-test.serial('Get ranklist: returns array (admin/jury)', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('get ranklist: returns array (admin/jury)', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request.get(`/api/contests/${contestId}/ranklist`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data)).toBe(true)
 })
 
 // ─── GET /api/contests/:contestId/solutions ──────────────────────────────────
 
-test.serial('Find solutions (jury): returns paginated result', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('find solutions (jury): returns paginated result', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request.get(`/api/contests/${contestId}/solutions`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data.docs))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data.docs)).toBe(true)
 })
 
 // ─── Contest participation status: admin is never blocked by IP ───────────────
 
-test.serial('Get participation status: admin is jury, never ip-blocked', async (t) => {
+it('get participation status: admin is jury, never ip-blocked', async () => {
   // Re-enable IP whitelist with an empty list to ensure non-admin gets blocked
   await request
     .put(`/api/contests/${contestId}/configs`)
@@ -378,10 +378,10 @@ test.serial('Get participation status: admin is jury, never ip-blocked', async (
 
   const res = await request.get(`/api/contests/${contestId}/participation`)
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.isJury)
-  t.false(res.body.data.isIpBlocked) // admin/jury is never blocked
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.isJury).toBe(true)
+  expect(res.body.data.isIpBlocked).toBe(false) // admin/jury is never blocked
 
   // Restore
   await request
@@ -389,8 +389,8 @@ test.serial('Get participation status: admin is jury, never ip-blocked', async (
     .send({ ipWhitelistEnabled: false, ipWhitelist: [] })
 })
 
-test.serial('List participants: jury can see approved participant', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('list participants: jury can see approved participant', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   await request
     .put(`/api/contests/${contestId}/configs`)
@@ -399,38 +399,38 @@ test.serial('List participants: jury can see approved participant', async (t) =>
   const joinRes = await userAgent
     .post(`/api/contests/${contestId}/participation`)
     .send({})
-  t.true(joinRes.body.success)
+  expect(joinRes.body.success).toBe(true)
 
   const res = await request
     .get(`/api/contests/${contestId}/participants`)
     .query({ status: 4 })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(res.body.data.docs.some((doc: any) => doc.username === userSeeds.primaryuser.uid))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs.some((doc: any) => doc.username === userSeeds.primaryuser.uid)).toBe(true)
 })
 
-test.serial('Update participant status: jury can suspend participant', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update participant status: jury can suspend participant', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   const res = await request
     .put(`/api/contests/${contestId}/participants/${userSeeds.primaryuser.uid}`)
     .send({ status: 3 })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request
     .get(`/api/contests/${contestId}/participants`)
     .query({ status: 3 })
 
-  t.true(verify.body.data.docs.some((doc: any) => {
+  expect(verify.body.data.docs.some((doc: any) => {
     return doc.username === userSeeds.primaryuser.uid && doc.status === 3
-  }))
+  })).toBe(true)
 })
 
-test.serial('Update participant status: jury can set participant to EarlyExit', async (t) => {
-  if (!contestId) { return t.fail('No contestId from prior test') }
+it('update participant status: jury can set participant to EarlyExit', async () => {
+  if (!contestId) { return expect.fail('No contestId from prior test') }
 
   // First restore user to Approved
   await request
@@ -441,18 +441,18 @@ test.serial('Update participant status: jury can set participant to EarlyExit', 
     .put(`/api/contests/${contestId}/participants/${userSeeds.primaryuser.uid}`)
     .send({ status: 5 })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   const verify = await request
     .get(`/api/contests/${contestId}/participants`)
     .query({ status: 5 })
 
-  t.true(verify.body.data.docs.some((doc: any) => {
+  expect(verify.body.data.docs.some((doc: any) => {
     return doc.username === userSeeds.primaryuser.uid && doc.status === 5
-  }))
+  })).toBe(true)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

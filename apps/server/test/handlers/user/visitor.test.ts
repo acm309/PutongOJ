@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { userSeeds } from '../../seeds/user.ts'
@@ -9,106 +9,106 @@ const request = supertest.agent(server)
 
 const pwd = 'Aa@123456'
 
-test('View user doesnt exist', async (t) => {
+it('view user doesnt exist', async () => {
   const r = await request
     .get('/api/users/test23615')
-  t.is(r.status, 200)
-  t.is(r.body.success, false)
-  t.is(r.body.code, 404)
+  expect(r.status).toBe(200)
+  expect(r.body.success).toBe(false)
+  expect(r.body.code).toBe(404)
 })
 
-test.skip('Fetch user list', async (t) => {
+it.skip('fetch user list', async () => {
   const r = await request
     .get('/api/users/list')
-  t.is(r.status, 200)
-  t.true(Array.isArray(r.body.docs))
-  t.true(r.body.docs.length > 0)
+  expect(r.status).toBe(200)
+  expect(Array.isArray(r.body.docs)).toBe(true)
+  expect(r.body.docs.length > 0).toBe(true)
   const u = r.body.docs[0]
-  t.is(typeof u.uid, 'string')
-  t.is(typeof u.privilege, 'number')
+  expect(typeof u.uid).toBe('string')
+  expect(typeof u.privilege).toBe('number')
 })
 
-test.skip('Fetch entire user list', async (t) => {
+it.skip('fetch entire user list', async () => {
   const r = await request
     .get('/api/users/list?page=-1')
-  t.is(r.status, 200)
-  t.true(Array.isArray(r.body.docs))
-  t.true(r.body.docs.length > 0)
-  t.is(typeof r.body.total, 'number')
+  expect(r.status).toBe(200)
+  expect(Array.isArray(r.body.docs)).toBe(true)
+  expect(r.body.docs.length > 0).toBe(true)
+  expect(typeof r.body.total).toBe('number')
 })
 
-test('Create user already exists', async (t) => {
+it('create user already exists', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ username: userSeeds.admin.uid, password: await encryptData(pwd) })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Create user without uid', async (t) => {
+it('create user without uid', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ password: await encryptData(pwd) })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Create user with uid not valid (char not allowed)', async (t) => {
+it('create user with uid not valid (char not allowed)', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ username: 'admin@', password: await encryptData(pwd) })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Create user with uid not valid (too sort)', async (t) => {
+it('create user with uid not valid (too sort)', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ username: 'hi', password: await encryptData(pwd) })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Create user with uid not valid (too long)', async (t) => {
+it('create user with uid not valid (too long)', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ username: 'a'.repeat(21), password: await encryptData(pwd) })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Create user without pwd', async (t) => {
+it('create user without pwd', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ username: 'test20810' })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Create user with pwd not valid (too short)', async (t) => {
+it('create user with pwd not valid (too short)', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ username: 'test17873', password: await encryptData('Aa@1') })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test('Create user with pwd not valid (too simple)', async (t) => {
+it('create user with pwd not valid (too simple)', async () => {
   const res = await request
     .post('/api/account/register')
     .send({ username: 'test28699', password: await encryptData('12345678') })
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.data, null)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.data).toBe(null)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

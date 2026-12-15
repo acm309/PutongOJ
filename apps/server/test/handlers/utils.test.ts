@@ -1,27 +1,27 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { expect, it } from 'vitest'
 import app from '../../src/app.ts'
 
 const server = app.listen()
 const request = supertest.agent(server)
 
-test('Server time', async (t) => {
+it('server time', async () => {
   const res = await request
     .get('/api/servertime')
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(res.body.data.serverTime)
-  t.truthy(Number.isInteger(res.body.data.serverTime))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.serverTime).toBeTruthy()
+  expect(Number.isInteger(res.body.data.serverTime)).toBeTruthy()
 })
 
-test.skip('Website information', async (t) => {
+it.skip('website information', async () => {
   const res = await request
     .get('/api/website')
 
-  t.is(res.status, 200)
-  // t.is(res.body.title, websiteConfig.title)
-  // t.is(res.body.buildSHA, websiteConfig.buildSHA)
-  // t.is(res.body.buildTime, websiteConfig.buildTime)
-  t.is(typeof res.body.apiPublicKey, 'string')
+  expect(res.status).toBe(200)
+  // expect(res.body.title).toBe(websiteConfig.title)
+  // expect(res.body.buildSHA).toBe(websiteConfig.buildSHA)
+  // expect(res.body.buildTime).toBe(websiteConfig.buildTime)
+  expect(typeof res.body.apiPublicKey).toBe('string')
 })

@@ -1,29 +1,29 @@
-import test from 'ava'
+import { expect, it } from 'vitest'
 import { loadJudgerConfig } from '../src/config.ts'
 
-test('loads judger defaults', (t) => {
+it('loads judger defaults', () => {
   const config = loadJudgerConfig({})
-  t.is(config.mongodbURL, 'mongodb://localhost:27017/oj')
-  t.is(config.redisURL, 'redis://localhost:6379')
-  t.is(config.sandboxEndpoint, 'http://localhost:5050')
-  t.is(config.sandboxDataDir, '/app/data')
+  expect(config.mongodbURL).toBe('mongodb://localhost:27017/oj')
+  expect(config.redisURL).toBe('redis://localhost:6379')
+  expect(config.sandboxEndpoint).toBe('http://localhost:5050')
+  expect(config.sandboxDataDir).toBe('/app/data')
 })
 
-test('supports Redis urls with database indexes', (t) => {
+it('supports Redis urls with database indexes', () => {
   const config = loadJudgerConfig({
     PTOJ_REDIS_URL: 'redis://localhost:6380/15',
   })
-  t.is(config.redisOptions.port, 6380)
-  t.is(config.redisOptions.db, 15)
+  expect(config.redisOptions.port).toBe(6380)
+  expect(config.redisOptions.db).toBe(15)
 })
 
-test('loads database and testcase paths', (t) => {
+it('loads database and testcase paths', () => {
   const config = loadJudgerConfig({
     PTOJ_MONGODB_URL: 'mongodb://localhost:27018/putong-tasks-test',
     PTOJ_DATA_DIR: '/tmp/putong-data',
     PTOJ_SANDBOX_DATA_DIR: '/sandbox-data',
   })
-  t.is(config.mongodbURL, 'mongodb://localhost:27018/putong-tasks-test')
-  t.is(config.dataDir, '/tmp/putong-data')
-  t.is(config.sandboxDataDir, '/sandbox-data')
+  expect(config.mongodbURL).toBe('mongodb://localhost:27018/putong-tasks-test')
+  expect(config.dataDir).toBe('/tmp/putong-data')
+  expect(config.sandboxDataDir).toBe('/sandbox-data')
 })

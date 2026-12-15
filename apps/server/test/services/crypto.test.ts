@@ -1,48 +1,42 @@
-import test from 'ava'
+import { expect, it } from 'vitest'
 import redis from '../../src/config/redis.ts'
 import cryptoService from '../../src/services/crypto.ts'
 
-test.serial('encryptData (empty string)', async (t) => {
-  await t.throwsAsync(cryptoService.encryptData(''), {
-    message: 'Encryption failed: Input data is empty',
-  })
+it('encryptData (empty string)', async () => {
+  await expect(cryptoService.encryptData('')).rejects.toThrow('Encryption failed: Input data is empty')
 })
 
-test.serial('revokeServerKeyPair', async (t) => {
+it('revokeServerKeyPair', async () => {
   await cryptoService.revokeServerKeyPair()
   const value = await redis.get(cryptoService.REDIS_KEY)
-  t.is(value, null)
+  expect(value).toBe(null)
 })
 
-test.serial('decryptData (server key not generated)', async (t) => {
+it('decryptData (server key not generated)', async () => {
   const fakeEncryptedData = 'fakeEncryptedData'
-  await t.throwsAsync(cryptoService.decryptData(fakeEncryptedData), {
-    message: 'Decryption failed: Server key pair not found',
-  })
+  await expect(cryptoService.decryptData(fakeEncryptedData)).rejects.toThrow('Decryption failed: Server key pair not found')
 })
 
-test.serial('getServerPublicKey', async (t) => {
+it('getServerPublicKey', async () => {
   const publicKey = await cryptoService.getServerPublicKey()
   const value = await redis.get(cryptoService.REDIS_KEY)
   const keyPairInRedis = value ? JSON.parse(value) : null
 
-  t.is(typeof publicKey, 'string')
-  t.truthy(keyPairInRedis)
-  t.is(publicKey, keyPairInRedis.publicKey)
+  expect(typeof publicKey).toBe('string')
+  expect(keyPairInRedis).toBeTruthy()
+  expect(publicKey).toBe(keyPairInRedis.publicKey)
 })
 
-test.serial('encryptData and decryptData', async (t) => {
+it('encryptData and decryptData', async () => {
   const testData = 'This is a test string for encryption'
   const encryptedData = await cryptoService.encryptData(testData)
-  t.is(typeof encryptedData, 'string')
-  t.not(encryptedData, testData)
+  expect(typeof encryptedData).toBe('string')
+  expect(encryptedData).not.toBe(testData)
   const decryptedData = await cryptoService.decryptData(encryptedData)
-  t.is(decryptedData, testData)
+  expect(decryptedData).toBe(testData)
 })
 
-test.serial('decryptData (invalid data)', async (t) => {
+it('decryptData (invalid data)', async () => {
   const invalidData = 'invalidBase64String$$$'
-  await t.throwsAsync(cryptoService.decryptData(invalidData), {
-    message: 'Decryption failed: Invalid input data',
-  })
+  await expect(cryptoService.decryptData(invalidData)).rejects.toThrow('Decryption failed: Invalid input data')
 })

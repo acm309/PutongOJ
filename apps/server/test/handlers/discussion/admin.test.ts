@@ -1,6 +1,6 @@
 import { Discussion } from '@putong-oj/db'
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { userSeeds } from '../../seeds/user.ts'
@@ -18,7 +18,7 @@ async function getDiscussionIdByTitle (title: string) {
   return discussion._id.toString()
 }
 
-test.before('Login as admin', async (t) => {
+beforeAll(async () => {
   const login = await request
     .post('/api/account/login')
     .send({
@@ -26,37 +26,37 @@ test.before('Login as admin', async (t) => {
       password: await encryptData(admin.pwd!),
     })
 
-  t.is(login.status, 200)
+  expect(login.status).toBe(200)
 })
 
-test('Admin can see all discussions including private ones', async (t) => {
+it('admin can see all discussions including private ones', async () => {
   const res = await request
     .get('/api/discussions')
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data)
-  t.truthy(Array.isArray(res.body.data.docs))
+  expect(res.status).toBe(200)
+  expect(res.body.data).toBeTruthy()
+  expect(Array.isArray(res.body.data.docs)).toBeTruthy()
 
   // Admin should see all types including private clarifications
   const types = res.body.data.docs.map((d: any) => d.type)
   // Should include at least OpenDiscussion (1), PublicAnnouncement (2), and PrivateClarification (3)
-  t.true(types.includes(1))
-  t.true(types.includes(2))
-  t.true(types.includes(3))
+  expect(types.includes(1)).toBe(true)
+  expect(types.includes(2)).toBe(true)
+  expect(types.includes(3)).toBe(true)
 })
 
-test('Admin can access any private discussion', async (t) => {
+it('admin can access any private discussion', async () => {
   const discussionId = await getDiscussionIdByTitle('Private Question')
   const res = await request
     .get(`/api/discussions/${discussionId}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.data.id, discussionId)
-  t.truthy(res.body.data.title)
-  t.is(res.body.data.isJury, true) // Admin should be marked as jury
+  expect(res.status).toBe(200)
+  expect(res.body.data.id).toBe(discussionId)
+  expect(res.body.data.title).toBeTruthy()
+  expect(res.body.data.isJury).toBe(true) // Admin should be marked as jury
 })
 
-test('Admin can create public announcement', async (t) => {
+it('admin can create public announcement', async () => {
   const res = await request
     .post('/api/discussions')
     .send({
@@ -65,19 +65,19 @@ test('Admin can create public announcement', async (t) => {
       content: 'This is an important announcement',
     })
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data.id)
+  expect(res.status).toBe(200)
+  expect(res.body.data.id).toBeTruthy()
 
   // Verify the created announcement
   const getRes = await request
     .get(`/api/discussions/${res.body.data.id}`)
 
-  t.is(getRes.status, 200)
-  t.is(getRes.body.data.type, 2)
-  t.is(getRes.body.data.title, 'Admin Announcement')
+  expect(getRes.status).toBe(200)
+  expect(getRes.body.data.type).toBe(2)
+  expect(getRes.body.data.title).toBe('Admin Announcement')
 })
 
-test('Admin can add comment to announcement', async (t) => {
+it('admin can add comment to announcement', async () => {
   const discussionId = await getDiscussionIdByTitle('Important System Update')
   const res = await request
     .post(`/api/discussions/${discussionId}/comments`)
@@ -85,19 +85,19 @@ test('Admin can add comment to announcement', async (t) => {
       content: 'Admin comment on announcement',
     })
 
-  t.is(res.status, 200)
+  expect(res.status).toBe(200)
 
   // Verify comment was added
   const getRes = await request
     .get(`/api/discussions/${discussionId}`)
 
-  t.is(getRes.status, 200)
+  expect(getRes.status).toBe(200)
   const comments = getRes.body.data.comments
   const lastComment = comments.at(-1)
-  t.is(lastComment.content, 'Admin comment on announcement')
+  expect(lastComment.content).toBe('Admin comment on announcement')
 })
 
-test('Admin can create open discussion', async (t) => {
+it('admin can create open discussion', async () => {
   const res = await request
     .post('/api/discussions')
     .send({
@@ -106,11 +106,11 @@ test('Admin can create open discussion', async (t) => {
       content: 'Discussion created by admin',
     })
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data.id)
+  expect(res.status).toBe(200)
+  expect(res.body.data.id).toBeTruthy()
 })
 
-test('Admin can create private clarification', async (t) => {
+it('admin can create private clarification', async () => {
   const res = await request
     .post('/api/discussions')
     .send({
@@ -119,11 +119,11 @@ test('Admin can create private clarification', async (t) => {
       content: 'Private question from admin',
     })
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data.id)
+  expect(res.status).toBe(200)
+  expect(res.body.data.id).toBeTruthy()
 })
 
-test('Admin can create discussion with problem reference', async (t) => {
+it('admin can create discussion with problem reference', async () => {
   const res = await request
     .post('/api/discussions')
     .send({
@@ -133,26 +133,26 @@ test('Admin can create discussion with problem reference', async (t) => {
       content: 'Question about problem 1001',
     })
 
-  t.is(res.status, 200)
-  t.truthy(res.body.data.id)
+  expect(res.status).toBe(200)
+  expect(res.body.data.id).toBeTruthy()
 
   const getRes = await request
     .get(`/api/discussions/${res.body.data.id}`)
 
-  t.is(getRes.status, 200)
-  t.truthy(getRes.body.data.problem)
-  t.is(getRes.body.data.problem.pid, 1001)
+  expect(getRes.status).toBe(200)
+  expect(getRes.body.data.problem).toBeTruthy()
+  expect(getRes.body.data.problem.pid).toBe(1001)
 })
 
-test('Admin sees isJury=true for discussions', async (t) => {
+it('admin sees isJury=true for discussions', async () => {
   const discussionId = await getDiscussionIdByTitle('Welcome to the OJ Discussion Board')
   const res = await request
     .get(`/api/discussions/${discussionId}`)
 
-  t.is(res.status, 200)
-  t.is(res.body.data.isJury, true)
+  expect(res.status).toBe(200)
+  expect(res.body.data.isJury).toBe(true)
 })
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })

@@ -1,5 +1,5 @@
-import test from 'ava'
 import supertest from 'supertest'
+import { afterAll, beforeAll, expect, it } from 'vitest'
 import app from '../../../src/app.ts'
 import { encryptData } from '../../../src/services/crypto.ts'
 import { userSeeds } from '../../seeds/user.ts'
@@ -24,7 +24,7 @@ let createdCommentId: string
 
 // ─── Setup ─────────────────────────────────────────────────────────────────
 
-test.before('Login as root admin', async (t) => {
+beforeAll(async () => {
   const res = await requestAdmin
     .post('/api/account/login')
     .send({
@@ -32,273 +32,273 @@ test.before('Login as root admin', async (t) => {
       password: await encryptData(adminUser.pwd!),
     })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
 // ─── Access control ────────────────────────────────────────────────────────
 
-test('Unauthenticated user cannot access admin endpoints', async (t) => {
+it('unauthenticated user cannot access admin endpoints', async () => {
   const res = await requestAnon.get('/api/admin/users')
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 401)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(401)
 })
 
 // ─── findUsers ─────────────────────────────────────────────────────────────
 
-test('Find users', async (t) => {
+it('find users', async () => {
   const res = await requestAdmin.get('/api/admin/users')
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(res.body.data)
-  t.true(Array.isArray(res.body.data.docs))
-  t.true(res.body.data.docs.length > 0)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data).toBeTruthy()
+  expect(Array.isArray(res.body.data.docs)).toBe(true)
+  expect(res.body.data.docs.length > 0).toBe(true)
 
   const firstUser = res.body.data.docs[0]
-  t.is(typeof firstUser.uid, 'string')
-  t.is(typeof firstUser.privilege, 'number')
+  expect(typeof firstUser.uid).toBe('string')
+  expect(typeof firstUser.privilege).toBe('number')
 })
 
-test('Find users (pageSize)', async (t) => {
+it('find users (pageSize)', async () => {
   const res = await requestAdmin.get('/api/admin/users?pageSize=1')
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.docs.length, 1)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.docs.length).toBe(1)
 })
 
-test('Find users (keyword filter)', async (t) => {
+it('find users (keyword filter)', async () => {
   const res = await requestAdmin.get(`/api/admin/users?keyword=${adminUser.uid}`)
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data.docs))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data.docs)).toBe(true)
 })
 
 // ─── getUser ───────────────────────────────────────────────────────────────
 
-test('Get user detail', async (t) => {
+it('get user detail', async () => {
   const res = await requestAdmin.get(`/api/admin/users/${adminUser.uid}`)
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.is(res.body.data.uid, adminUser.uid)
-  t.is(typeof res.body.data.privilege, 'number')
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data.uid).toBe(adminUser.uid)
+  expect(typeof res.body.data.privilege).toBe('number')
 })
 
-test('Get user - fails for non-existent uid', async (t) => {
+it('get user - fails for non-existent uid', async () => {
   const res = await requestAdmin.get('/api/admin/users/____no_such_user____')
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
 // ─── updateUserPassword ────────────────────────────────────────────────────
 
-test.serial('Update user password - weak password rejected', async (t) => {
+it('update user password - weak password rejected', async () => {
   // 'weak' is too short and not complex
   const encryptedPwd = await encryptData('weak')
   const res = await requestAdmin
     .put(`/api/admin/users/${pwdTestUser.uid}/password`)
     .send({ newPassword: encryptedPwd })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Update user password', async (t) => {
+it('update user password', async () => {
   const strongPwd = 'Adm1nStr0ng!'
   const encryptedPwd = await encryptData(strongPwd)
   const res = await requestAdmin
     .put(`/api/admin/users/${pwdTestUser.uid}/password`)
     .send({ newPassword: encryptedPwd })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Update user password - invalid base64 rejected', async (t) => {
+it('update user password - invalid base64 rejected', async () => {
   const res = await requestAdmin
     .put(`/api/admin/users/${pwdTestUser.uid}/password`)
     .send({ newPassword: 'not-valid-base64-!@#$' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Update user password - fails for non-existent user', async (t) => {
+it('update user password - fails for non-existent user', async () => {
   const encryptedPwd = await encryptData('Adm1nStr0ng!')
   const res = await requestAdmin
     .put('/api/admin/users/____no_such_user____/password')
     .send({ newPassword: encryptedPwd })
 
-  t.is(res.status, 200)
-  t.is(res.body.success, false)
-  t.is(res.body.code, 404)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
+  expect(res.body.code).toBe(404)
 })
 
 // ─── getUserOAuthConnections ────────────────────────────────────────────────
 
-test('Get user OAuth connections', async (t) => {
+it('get user OAuth connections', async () => {
   const res = await requestAdmin.get(`/api/admin/users/${adminUser.uid}/oauth`)
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   // Result should be a record (object)
-  t.is(typeof res.body.data, 'object')
-  t.false(Array.isArray(res.body.data))
+  expect(typeof res.body.data).toBe('object')
+  expect(Array.isArray(res.body.data)).toBe(false)
 })
 
 // ─── findSolutions ─────────────────────────────────────────────────────────
 
-test('Find solutions', async (t) => {
+it('find solutions', async () => {
   const res = await requestAdmin.get('/api/admin/solutions')
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.truthy(res.body.data)
-  t.true(Array.isArray(res.body.data.docs))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(res.body.data).toBeTruthy()
+  expect(Array.isArray(res.body.data.docs)).toBe(true)
 })
 
-test('Find solutions (filter by user)', async (t) => {
+it('find solutions (filter by user)', async () => {
   const res = await requestAdmin.get(`/api/admin/solutions?user=${primaryUser.uid}`)
-  t.is(res.status, 200)
-  t.true(res.body.success)
-  t.true(Array.isArray(res.body.data.docs))
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
+  expect(Array.isArray(res.body.data.docs)).toBe(true)
   // Every returned solution should belong to primaryUser
   for (const doc of res.body.data.docs) {
-    t.is(doc.user.uid, primaryUser.uid)
+    expect(doc.user.uid).toBe(primaryUser.uid)
   }
 })
 
-test('Find solutions - fails with invalid query', async (t) => {
+it('find solutions - fails with invalid query', async () => {
   // "problem" should be a number, pass a non-numeric string
   const res = await requestAdmin.get('/api/admin/solutions?problem=notanumber')
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
 // ─── exportSolutions ──────────────────────────────────────────────────────
 
-test('Export solutions', async (t) => {
+it('export solutions', async () => {
   const res = await requestAdmin.get('/api/admin/solutions/export')
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   // exportSolutions returns a flat array (not paginated)
-  t.true(Array.isArray(res.body.data))
+  expect(Array.isArray(res.body.data)).toBe(true)
 })
 
 // ─── sendNotificationBroadcast ─────────────────────────────────────────────
 
-test.serial('Send broadcast notification - fails without content', async (t) => {
+it('send broadcast notification - fails without content', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'Only title, no content' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Send broadcast notification - fails without title', async (t) => {
+it('send broadcast notification - fails without title', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ content: 'Only content, no title' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Send broadcast notification', async (t) => {
+it('send broadcast notification', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'System Notice', content: 'Maintenance at midnight' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Send broadcast notification - rejects a zero duration', async (t) => {
+it('send broadcast notification - rejects a zero duration', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'Zero', content: 'Should be rejected', duration: 0 })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Send broadcast notification - rejects a negative duration', async (t) => {
+it('send broadcast notification - rejects a negative duration', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'Negative', content: 'Should be rejected', duration: -5 })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Send broadcast notification - rejects an unknown severity', async (t) => {
+it('send broadcast notification - rejects an unknown severity', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'Bad severity', content: 'Should be rejected', severity: 'fatal' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Send broadcast notification - accepts a custom severity and duration', async (t) => {
+it('send broadcast notification - accepts a custom severity and duration', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'Maintenance', content: 'Maintenance at midnight', severity: 'warn', duration: 30 })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Send broadcast notification - accepts an arbitrary positive duration', async (t) => {
+it('send broadcast notification - accepts an arbitrary positive duration', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'Seven', content: 'An unusual but valid duration', duration: 7 })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Send broadcast notification - accepts a persistent notification', async (t) => {
+it('send broadcast notification - accepts a persistent notification', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/broadcast')
     .send({ title: 'Pinned notice', content: 'Please read carefully', severity: 'error', duration: null })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
 // ─── sendNotificationUser ──────────────────────────────────────────────────
 
-test.serial('Send user notification - fails for non-existent user', async (t) => {
+it('send user notification - fails for non-existent user', async () => {
   const res = await requestAdmin
     .post('/api/admin/notifications/users/____no_such_user____')
     .send({ title: 'Hi', content: 'Hello' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Send user notification', async (t) => {
+it('send user notification', async () => {
   const res = await requestAdmin
     .post(`/api/admin/notifications/users/${adminUser.uid}`)
     .send({ title: 'Personal Notice', content: 'Hello admin!' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Send user notification - fails without required fields', async (t) => {
+it('send user notification - fails without required fields', async () => {
   const res = await requestAdmin
     .post(`/api/admin/notifications/users/${adminUser.uid}`)
     .send({ title: 'Missing content' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
 // ─── updateDiscussion (admin-only endpoint) ────────────────────────────────
 
-test.serial('Setup: create discussion for admin update tests', async (t) => {
+it('setup: create discussion for admin update tests', async () => {
   const res = await requestAdmin
     .post('/api/discussions')
     .send({
@@ -307,139 +307,139 @@ test.serial('Setup: create discussion for admin update tests', async (t) => {
       content: 'This discussion will be updated via admin endpoint',
     })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
   createdDiscussionId = res.body.data.id
-  t.truthy(createdDiscussionId)
+  expect(createdDiscussionId).toBeTruthy()
 })
 
-test.serial('Update discussion title and pinned', async (t) => {
+it('update discussion title and pinned', async () => {
   const res = await requestAdmin
     .put(`/api/admin/discussions/${createdDiscussionId}`)
     .send({ title: 'Updated Title', pinned: true })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   // Verify the title changed
   const verify = await requestAdmin.get(`/api/discussions/${createdDiscussionId}`)
-  t.is(verify.status, 200)
-  t.is(verify.body.data.title, 'Updated Title')
-  t.is(verify.body.data.pinned, true)
+  expect(verify.status).toBe(200)
+  expect(verify.body.data.title).toBe('Updated Title')
+  expect(verify.body.data.pinned).toBe(true)
 })
 
-test.serial('Update discussion type', async (t) => {
+it('update discussion type', async () => {
   const res = await requestAdmin
     .put(`/api/admin/discussions/${createdDiscussionId}`)
     .send({ type: 2 }) // PublicAnnouncement
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test('Update discussion - fails for invalid id', async (t) => {
+it('update discussion - fails for invalid id', async () => {
   const res = await requestAdmin
     .put('/api/admin/discussions/0')
     .send({ title: 'Test' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test('Update discussion - fails for non-existent id', async (t) => {
+it('update discussion - fails for non-existent id', async () => {
   const res = await requestAdmin
     .put('/api/admin/discussions/000000000000000000000000')
     .send({ title: 'Ghost' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Update discussion - fails for non-existent author', async (t) => {
+it('update discussion - fails for non-existent author', async () => {
   const res = await requestAdmin
     .put(`/api/admin/discussions/${createdDiscussionId}`)
     .send({ author: '____no_such_user____' })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Update discussion - fails for non-existent problem', async (t) => {
+it('update discussion - fails for non-existent problem', async () => {
   const res = await requestAdmin
     .put(`/api/admin/discussions/${createdDiscussionId}`)
     .send({ problem: 99999999 })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test.serial('Update discussion - set problem to null', async (t) => {
+it('update discussion - set problem to null', async () => {
   const res = await requestAdmin
     .put(`/api/admin/discussions/${createdDiscussionId}`)
     .send({ problem: null })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
 // ─── updateComment (admin-only endpoint) ──────────────────────────────────
 
-test.serial('Setup: add a comment to use in admin comment tests', async (t) => {
+it('setup: add a comment to use in admin comment tests', async () => {
   const res = await requestAdmin
     .post(`/api/discussions/${createdDiscussionId}/comments`)
     .send({ content: 'This comment will be hidden by admin' })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 
   // Fetch the discussion to get the comment ID
   const disc = await requestAdmin.get(`/api/discussions/${createdDiscussionId}`)
-  t.is(disc.status, 200)
+  expect(disc.status).toBe(200)
   const comments = disc.body.data.comments
-  t.true(comments.length > 0)
+  expect(comments.length > 0).toBe(true)
   createdCommentId = comments.at(-1).id
-  t.truthy(createdCommentId)
-  t.regex(createdCommentId, /^[0-9a-f]{24}$/i)
+  expect(createdCommentId).toBeTruthy()
+  expect(createdCommentId).toMatch(/^[0-9a-f]{24}$/i)
 })
 
-test.serial('Update comment - hide', async (t) => {
+it('update comment - hide', async () => {
   const res = await requestAdmin
     .put(`/api/admin/comments/${createdCommentId}`)
     .send({ hidden: true })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test.serial('Update comment - unhide', async (t) => {
+it('update comment - unhide', async () => {
   const res = await requestAdmin
     .put(`/api/admin/comments/${createdCommentId}`)
     .send({ hidden: false })
 
-  t.is(res.status, 200)
-  t.true(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(true)
 })
 
-test('Update comment - fails for invalid id', async (t) => {
+it('update comment - fails for invalid id', async () => {
   const res = await requestAdmin
     .put('/api/admin/comments/0')
     .send({ hidden: true })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
-test('Update comment - fails for non-existent id', async (t) => {
+it('update comment - fails for non-existent id', async () => {
   const res = await requestAdmin
     .put('/api/admin/comments/507f1f77bcf86cd799439011')
     .send({ hidden: true })
 
-  t.is(res.status, 200)
-  t.false(res.body.success)
+  expect(res.status).toBe(200)
+  expect(res.body.success).toBe(false)
 })
 
 // ─── Teardown ──────────────────────────────────────────────────────────────
 
-test.after.always('close server', () => {
+afterAll(() => {
   server.close()
 })
